@@ -1,0 +1,70 @@
+# DevChallenge3 - Development Log
+
+## Project idea
+Multiplayer "Police Catch Thief" (Nigerian childhood game) with a jail
+mechanic. Players join from their own devices, share one random map, and
+play as police or thieves. Built with AI agents.
+
+## Game spec (v1)
+- Players: 2-6, each on their own device. Host creates a room with a code
+  and presses Start.
+- Roles: 1 police per 3 players (rounded up), the rest are thieves.
+  Assigned randomly by the server.
+- Map: random grid with walls, bushes (hiding spots) and a jail in the
+  middle. Players spawn at random points.
+- Police tag a thief by touching them -> thief goes to jail.
+- Rescue: a free thief stands on the jail for 2 s and clicks "Open" to
+  free all jailed thieves. The click prevents accidental rescues.
+- Police can still tag a thief while they are opening the jail, which
+  makes rescues risky.
+- Freed thieves get 3 s of protection so they cannot be caught straight
+  away.
+- Police win if all thieves are in jail at the same time.
+- Thieves win if the 120 s timer ends and at least one is free.
+- Server is authoritative: it validates movement, tags, rescues and
+  decides the winner.
+
+## Accessibility
+- Roles differ by color AND shape AND label (not color alone).
+- Keyboard and touch controls.
+- Text announcements of game events (screen reader friendly).
+- Sound on/off toggle.
+- Good contrast and readable font sizes.
+
+## Stretch goals (only after the core game works)
+- Background music (afrobeats style). Must start only after a user click
+  because browsers block autoplay, and needs a mute button.
+- Use royalty-free / CC0 music or generated sounds, not copyrighted songs.
+- Power-ups, bots when a single player joins, saved match results.
+
+## Ideas considered
+| Idea | Decision | Why |
+|------|----------|-----|
+| Geography quiz (flags, capitals) | Rejected | Little use of a shared map, brief wants players moving toward an objective |
+| Territory Grab | Rejected | Fine, but less personal |
+| Police Catch Thief with jail | Chosen | Fits the brief, comes from my own childhood, easy to explain |
+
+## Tools used
+- (agent name, version)
+- Claude (chat) for brainstorming and planning
+
+## Technologies (to research / have explained)
+- (filled in after the agent proposes the architecture)
+
+## Session 1 - 01/12/2026
+- Goal: Set up repo and devlog
+- Prompt (short version): none, manual setup
+- AI result: n/a
+- What I had to change or research: created DEVLOG.md with PowerShell
+- Commit: Add development log
+
+## Session 2 - 01/12/2026
+- Goal: Choose the game idea
+- Prompt (short version): asked for game ideas that fit the brief, then
+  for Nigerian outdoor games
+- AI result: worked (list of ideas, Police Catch Thief picked)
+- What I had to change or research: dropped the geography quiz because it
+  did not fit the "shared map" requirement; added a jail mechanic to the
+  traditional game; added the "Open" click for rescues, tagging during
+  rescue and 3 s protection after being freed
+- Commit: Update devlog with game spec
