@@ -68,3 +68,11 @@ play as police or thieves. Built with AI agents.
   traditional game; added the "Open" click for rescues, tagging during
   rescue and 3 s protection after being freed
 - Commit: Update devlog with game spec
+## Session 3 - (date)
+- Goal: Ask the agent for architecture and tech stack (no code yet)
+- Prompt (short version): pasted the game spec, asked for architecture,
+  a two-sentence explanation of each technology, client/server messages,
+  a testable build plan and risks
+- AI result: worked / partly / failed
+- What I had to change or research:
+- Commit:
