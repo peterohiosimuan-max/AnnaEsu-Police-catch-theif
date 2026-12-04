@@ -76,3 +76,10 @@ play as police or thieves. Built with AI agents.
 - AI result: worked / partly / failed
 - What I had to change or research:
 - Commit:
+
+## Session 4 - 04/12/2026
+- Goal: Build the first local prototype: styled lobby and a keyboard-controlled player blocked by walls
+- Prompt (short version): requested a bright, original party-game style lobby and grid using plain HTML/CSS/JS, with separate small files, no installs, commit locally, and stop after step 1
+- AI result: implemented a responsive lobby preview and accessible practice grid with a single labelled police bean, arrow/WASD movement, wall blocking, and touch movement controls
+- What I had to change or research: none yet
+- Commit: Build styled lobby and movement prototype

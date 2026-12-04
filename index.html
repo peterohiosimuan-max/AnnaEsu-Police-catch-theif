@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f1ff">
+  <title>Police Catch Thief — Jellybean Yard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="wordmark" href="#home" aria-label="Jellybean Yard home"><span class="brand-mark" aria-hidden="true">✦</span> JELLYBEAN YARD</a>
+      <span class="round-pill"><span class="live-dot" aria-hidden="true"></span> PLAYGROUND PREVIEW</span>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <p class="eyebrow">A classic chase, all dressed up</p>
+        <h1 id="page-title">Police <span>Catch</span> Thief!</h1>
+        <p class="lead">Pick a room, meet your crew, and get ready to dash through the Jellybean Yard.</p>
+      </div>
+      <div class="sparkle-art" aria-hidden="true"><span class="sparkle sparkle-one">✦</span><span class="sparkle sparkle-two">✳</span><span class="mini-bean"><i></i><i></i></span></div>
+    </section>
+
+    <section class="lobby-card" aria-labelledby="lobby-title">
+      <div class="lobby-heading">
+        <div><p class="eyebrow">Your hangout</p><h2 id="lobby-title">Room lobby</h2></div>
+        <span class="room-code"><span>ROOM CODE</span><strong>JELLY-08</strong></span>
+      </div>
+      <div class="lobby-content">
+        <div class="roster-panel">
+          <div class="roster-title"><h3>Players</h3><span class="count">1 <span>/ 6</span></span></div>
+          <ul class="player-list" aria-label="Players in the room">
+            <li class="player-row"><span class="avatar avatar-you" aria-hidden="true"><i></i><i></i></span><span class="player-name">You <small>Police</small></span><span class="host-tag">HOST</span></li>
+            <li class="empty-slot"><span class="plus">+</span><span>Waiting for a friend...</span></li>
+            <li class="empty-slot"><span class="plus">+</span><span>Room for more players</span></li>
+          </ul>
+          <p class="lobby-note">Invite friends with your room code. Up to 6 players can join.</p>
+          <button class="start-button" type="button" disabled title="Multiplayer starts in a later step">Start game <span aria-hidden="true">→</span></button>
+          <p class="prototype-note">Movement playground · multiplayer coming later</p>
+        </div>
+
+        <div class="yard-panel">
+          <div class="yard-heading"><div><h3>Jellybean Yard</h3><p>Take a little practice lap!</p></div><span class="map-stamp" aria-hidden="true">MAP<br>01</span></div>
+          <div class="game-frame">
+            <div class="game-grid" role="grid" aria-label="Jellybean Yard practice map. Use the arrow keys or W A S D to move the police player. Pink padded tiles are walls." id="game-grid"></div>
+            <div class="map-legend" aria-hidden="true"><span><i class="legend-floor"></i> Open path</span><span><i class="legend-wall"></i> Bouncy wall</span></div>
+          </div>
+          <div class="controls-row"><span class="keycap">↑</span><span class="keycap-group"><span class="keycap">←</span><span class="keycap">↓</span><span class="keycap">→</span></span><span class="or-label">or</span><span class="keycap letter">W</span><span class="keycap letter">A</span><span class="keycap letter">S</span><span class="keycap letter">D</span><span class="control-hint">to move</span></div>
+          <p class="touch-hint">On a touch screen? Tap a neighboring floor tile to move.</p>
+          <div class="touch-controls" aria-label="Touch movement controls"><button type="button" data-direction="up" aria-label="Move up">↑</button><div><button type="button" data-direction="left" aria-label="Move left">←</button><button type="button" data-direction="down" aria-label="Move down">↓</button><button type="button" data-direction="right" aria-label="Move right">→</button></div></div>
+        </div>
+      </div>
+      <p class="sr-only" id="game-status" aria-live="polite" aria-atomic="true">Your police bean is ready. Use the arrow keys or W A S D to move.</p>
+    </section>
+    <footer><span>Made for giggles, teamwork &amp; a little friendly chase.</span><span class="footer-star" aria-hidden="true">✦</span></footer>
+  </main>
+</body>
+</html>
