@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#f6f1ff">
   <title>Police Catch Thief — Jellybean Yard</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="lobby.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -27,19 +29,18 @@
     <section class="lobby-card" aria-labelledby="lobby-title">
       <div class="lobby-heading">
         <div><p class="eyebrow">Your hangout</p><h2 id="lobby-title">Room lobby</h2></div>
-        <span class="room-code"><span>ROOM CODE</span><strong>JELLY-08</strong></span>
+        <span class="room-code"><span>ROOM CODE</span><strong id="room-code">-----</strong></span>
       </div>
       <div class="lobby-content">
         <div class="roster-panel">
-          <div class="roster-title"><h3>Players</h3><span class="count">1 <span>/ 6</span></span></div>
-          <ul class="player-list" aria-label="Players in the room">
-            <li class="player-row"><span class="avatar avatar-you" aria-hidden="true"><i></i><i></i></span><span class="player-name">You <small>Police</small></span><span class="host-tag">HOST</span></li>
-            <li class="empty-slot"><span class="plus">+</span><span>Waiting for a friend...</span></li>
-            <li class="empty-slot"><span class="plus">+</span><span>Room for more players</span></li>
+          <div class="roster-title"><h3>Players</h3><span class="count" id="player-count">0 <span>/ 6</span></span></div>
+          <ul class="player-list" id="player-list" aria-label="Players in the room">
           </ul>
-          <p class="lobby-note">Invite friends with your room code. Up to 6 players can join.</p>
-          <button class="start-button" type="button" disabled title="Multiplayer starts in a later step">Start game <span aria-hidden="true">→</span></button>
-          <p class="prototype-note">Movement playground · multiplayer coming later</p>
+          <p class="lobby-note" id="lobby-status" aria-live="polite">Create a room or join a friend's room code.</p>
+          <form id="create-form" class="room-form"><label for="create-name">Your name</label><input id="create-name" maxlength="20" required placeholder="Name"><button class="start-button" type="submit">Create room</button></form>
+          <form id="join-form" class="room-form"><label for="join-name">Join a room</label><input id="join-name" maxlength="20" required placeholder="Your name"><input id="join-code" maxlength="5" required placeholder="Room code" aria-label="Room code"><button class="start-button" type="submit">Join room</button></form>
+          <button class="start-button" id="start-button" type="button" disabled>Start game <span aria-hidden="true">→</span></button>
+          <p class="prototype-note">Practice movement below</p>
         </div>
 
         <div class="yard-panel">

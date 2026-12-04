@@ -86,3 +86,16 @@ play as police or thieves. Built with AI agents.
 - Session 4 polish: scaled the practice grid to viewport height, enlarged the
   moving bean with a soft shadow and reduced-motion-friendly hop, and
   strengthened the floor tile color.
+- Problems: my computer restarted during the visual polish step; because
+  step 1 was already committed, no work was lost. Codex then failed to
+  start with 'workspace routing discovery timed out'. codex doctor showed
+  the websocket worked but an HTTPS request timed out, and OpenAI's status
+  page showed no outage. Switching to a phone hotspot fixed it, so my home
+  network was blocking the request.
+
+## Session 5 - 04/12/2026
+- Goal: Move the client into its own folder and add a small live room lobby
+- Prompt (short version): add an Express and Socket.IO server for room creation, joining, live player lists and host start; document how to run and test it
+- AI result: implemented room create/join and live lobby updates for up to 6 players; host can start with at least 2 players
+- What I had to change or research: npm install still needs to be run after approval
+- Commit: Add Express and Socket.IO room lobby
