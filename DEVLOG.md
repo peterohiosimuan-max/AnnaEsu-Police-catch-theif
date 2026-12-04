@@ -99,3 +99,15 @@ play as police or thieves. Built with AI agents.
 - AI result: implemented room create/join and live lobby updates for up to 6 players; host can start with at least 2 players
 - What I had to change or research: npm install still needs to be run after approval
 - Commit: Add Express and Socket.IO room lobby
+- Problems: after moving classic scripts into `client/`, both declared a
+  top-level `const status` in the shared page scope. The duplicate lexical
+  declaration stopped `game.js` from parsing, leaving the map as a thin bar.
+  The lobby buttons also looked flat grey even after their fields were filled,
+  and the browser requested a missing favicon.
+- Fixes: loaded the client scripts as ES modules (with Socket.IO loaded first),
+  added input-driven disabled states and clear enabled/hover/pressed/focus
+  button styling, and added `client/favicon.svg`.
+- Test: run `npm start`, open `http://localhost:3000` in two windows, create a
+  room in the first, join by its code in the second, and check both the live
+  roster and the practice map. Type into the name and room-code fields to check
+  the buttons activate immediately; use Tab and Enter to check keyboard states.

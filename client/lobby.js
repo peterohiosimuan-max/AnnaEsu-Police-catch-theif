@@ -1,6 +1,6 @@
 "use strict";
 
-const socket = io();
+const socket = window.io();
 const roomCode = document.querySelector("#room-code");
 const playerList = document.querySelector("#player-list");
 const playerCount = document.querySelector("#player-count");
@@ -8,7 +8,19 @@ const status = document.querySelector("#lobby-status");
 const createForm = document.querySelector("#create-form");
 const joinForm = document.querySelector("#join-form");
 const startButton = document.querySelector("#start-button");
+const createName = document.querySelector("#create-name");
+const joinName = document.querySelector("#join-name");
+const joinCode = document.querySelector("#join-code");
+const createButton = createForm.querySelector('button[type="submit"]');
+const joinButton = joinForm.querySelector('button[type="submit"]');
 let currentRoom = null;
+
+function updateFormButtons() {
+  createButton.disabled = !createName.value.trim();
+  joinButton.disabled = !joinName.value.trim() || !joinCode.value.trim();
+}
+
+[createName, joinName, joinCode].forEach((input) => input.addEventListener("input", updateFormButtons));
 
 function showError(message) {
   status.textContent = message;
@@ -16,7 +28,7 @@ function showError(message) {
 
 createForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const name = document.querySelector("#create-name").value;
+  const name = createName.value;
   socket.emit("create-room", name, (result) => {
     if (result.error) showError(result.error);
   });
@@ -25,8 +37,8 @@ createForm.addEventListener("submit", (event) => {
 joinForm.addEventListener("submit", (event) => {
   event.preventDefault();
   socket.emit("join-room", {
-    name: document.querySelector("#join-name").value,
-    code: document.querySelector("#join-code").value
+    name: joinName.value,
+    code: joinCode.value
   }, (result) => {
     if (result.error) showError(result.error);
   });

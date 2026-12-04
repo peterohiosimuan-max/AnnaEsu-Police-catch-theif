@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f1ff">
   <title>Police Catch Thief — Jellybean Yard</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script src="/socket.io/socket.io.js" defer></script>
-  <script src="lobby.js" defer></script>
-  <script src="game.js" defer></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="lobby.js"></script>
+  <script type="module" src="game.js"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -37,8 +38,8 @@
           <ul class="player-list" id="player-list" aria-label="Players in the room">
           </ul>
           <p class="lobby-note" id="lobby-status" aria-live="polite">Create a room or join a friend's room code.</p>
-          <form id="create-form" class="room-form"><label for="create-name">Your name</label><input id="create-name" maxlength="20" required placeholder="Name"><button class="start-button" type="submit">Create room</button></form>
-          <form id="join-form" class="room-form"><label for="join-name">Join a room</label><input id="join-name" maxlength="20" required placeholder="Your name"><input id="join-code" maxlength="5" required placeholder="Room code" aria-label="Room code"><button class="start-button" type="submit">Join room</button></form>
+          <form id="create-form" class="room-form"><label for="create-name">Your name</label><input id="create-name" maxlength="20" required placeholder="Name"><button class="start-button" type="submit" disabled>Create room</button></form>
+          <form id="join-form" class="room-form"><label for="join-name">Join a room</label><input id="join-name" maxlength="20" required placeholder="Your name"><input id="join-code" maxlength="5" required placeholder="Room code" aria-label="Room code"><button class="start-button" type="submit" disabled>Join room</button></form>
           <button class="start-button" id="start-button" type="button" disabled>Start game <span aria-hidden="true">→</span></button>
           <p class="prototype-note">Practice movement below</p>
         </div>
