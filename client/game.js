@@ -43,17 +43,19 @@ function render() {
 
 function move(direction) {
   const steps = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+  if (!steps[direction]) return false;
   const [rowStep, colStep] = steps[direction];
   const nextRow = position.row + rowStep;
   const nextCol = position.col + colStep;
   if (layout[nextRow]?.[nextCol] !== ".") {
     status.textContent = "Bop! A bouncy wall is in the way.";
-    return;
+    return true;
   }
   position.row = nextRow;
   position.col = nextCol;
   render();
   status.textContent = `Police player moved to row ${nextRow + 1}, column ${nextCol + 1}.`;
+  return true;
 }
 
 document.addEventListener("keydown", (event) => {
@@ -64,9 +66,11 @@ document.addEventListener("keydown", (event) => {
     ArrowRight: "right", d: "right", D: "right"
   };
   const direction = directions[event.key];
-  if (!direction || event.altKey || event.ctrlKey || event.metaKey) return;
-  event.preventDefault();
-  move(direction);
+  if (!direction || ["Tab", "Enter", " "].includes(event.key)) return;
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  const target = event.target;
+  if (target instanceof Element && (target.closest("input, textarea, select, button") || target.isContentEditable)) return;
+  if (move(direction)) event.preventDefault();
 });
 
 document.querySelectorAll("[data-direction]").forEach((button) => {

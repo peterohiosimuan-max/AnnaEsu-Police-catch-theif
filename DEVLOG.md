@@ -111,3 +111,17 @@ play as police or thieves. Built with AI agents.
   room in the first, join by its code in the second, and check both the live
   roster and the practice map. Type into the name and room-code fields to check
   the buttons activate immediately; use Tab and Enter to check keyboard states.
+- Bug: W, A, S and D could not be typed in the name or room-code fields;
+  arrow keys also could not move the caret there.
+- Root cause: the document-wide movement key handler called `preventDefault()`
+  for every mapped key without checking whether a text field or control had
+  focus. The room-code field itself accepts letters and digits; the handler
+  was suppressing the input.
+- Fix: skip movement for inputs, textareas, selects, buttons and editable
+  content, and whenever Ctrl, Alt or Meta is held. Leave Tab, Enter and Space
+  alone, and prevent defaults only for movement commands handled by the bean.
+  Made the map focusable for keyboard movement.
+- Test: type W/A/S/D and letters and numbers in the name and room-code fields;
+  use arrow keys to move the caret; focus the map and move with arrows/WASD.
+  Confirm Tab, Enter and Space keep their normal behavior and Ctrl/Alt/Meta
+  combinations do not move the bean.
