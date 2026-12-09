@@ -39,17 +39,22 @@
         <div class="roster-title"><h2>Players</h2><span class="count" id="player-count">0 / 6</span></div>
         <ul class="player-list" id="player-list" aria-label="Players in the room"></ul>
         <p class="lobby-note" id="lobby-status-lobby" aria-live="polite">Waiting for your crew…</p>
+        <label class="map-choice" id="map-choice-wrap" for="map-choice">Choose a map
+          <select id="map-choice" aria-label="Choose a map template"><option value="random">Random map</option><option value="jellybean-yard">Jellybean Yard</option><option value="compound-yard">Compound Yard</option><option value="market-maze">Market Maze</option><option value="danfo-park">Danfo Park</option></select>
+        </label>
         <button class="game-button button-pink start-button" id="start-button" type="button" disabled>Start game <span aria-hidden="true">→</span></button>
         <p class="ready-note" id="waiting-note" hidden>✦ Waiting for the host to start the game</p>
       </div>
     </section>
 
     <section class="screen game-screen" id="game-screen" aria-labelledby="game-title" hidden>
-      <div class="screen-heading"><p class="eyebrow">Round loading</p><h1 id="game-title">Ready, set, <span>dash!</span></h1><p>Your game board will appear here.</p></div>
+      <div class="screen-heading"><p class="eyebrow" id="map-waiting">Waiting for the map</p><h1 id="game-title">Ready, set, <span>dash!</span></h1><p id="map-title">Your shared map is being prepared.</p></div>
       <div class="game-card">
         <div class="game-topline"><div class="timer-slot"><span class="micro-label">TIME</span><strong>02:00</strong></div><div class="score-strip" aria-label="Scoreboard"><span class="score-police"><b aria-hidden="true">●</b> Police <strong>0</strong></span><span class="score-thief"><b aria-hidden="true">◆</b> Thieves <strong>0</strong></span></div></div>
-        <div class="board-frame" role="img" aria-label="Game board placeholder with a checkerboard floor"><div class="board-placeholder"><span aria-hidden="true">✦</span><h2>Game board goes here</h2><p>Your shared chase map will show up when the round begins.</p></div></div>
-        <div class="role-examples" aria-label="Role examples"><div class="role-bean police-bean" aria-label="Police role example"><i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b><span class="police-cap" aria-hidden="true"></span><span class="badge" aria-hidden="true">★</span></div><span>Police</span><div class="role-bean thief-bean" aria-label="Thief role example"><i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b><span class="thief-mask" aria-hidden="true"></span></div><span>Thief</span></div>
+        <p class="round-announcement" id="round-announcement" aria-hidden="true" hidden></p>
+        <p class="sr-only" id="round-announcement-sr" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div class="board-frame" id="board-frame" aria-label="Match map"></div>
+        <ul class="match-players" id="match-players" aria-label="Players, roles and spawn points"></ul>
       </div>
     </section>
     <footer><span>Made for giggles, teamwork &amp; a little friendly chase.</span><span class="footer-star" aria-hidden="true">✦</span></footer>

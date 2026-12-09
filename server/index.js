@@ -4,6 +4,7 @@ const path = require("node:path");
 const express = require("express");
 const { createServer } = require("node:http");
 const { Server } = require("socket.io");
+const { makeMatch } = require("./map-generator");
 
 const app = express();
 const httpServer = createServer(app);
@@ -31,7 +32,8 @@ function sendLobby(code) {
       players: [...room.players.values()],
       hostId: room.hostId,
       me: socketId,
-      started: room.started
+      started: room.started,
+      match: room.match
     });
   }
 }
@@ -57,7 +59,7 @@ io.on("connection", (socket) => {
     const name = String(rawName || "").trim().slice(0, 20);
     if (!name) return reply({ error: "Enter your name." });
     const code = makeCode();
-    const room = { hostId: socket.id, players: new Map([[socket.id, { id: socket.id, name }]]), started: false };
+    const room = { hostId: socket.id, players: new Map([[socket.id, { id: socket.id, name }]]), started: false, match: null };
     rooms.set(code, room);
     socket.data.roomCode = code;
     socket.join(code);
@@ -81,13 +83,23 @@ io.on("connection", (socket) => {
     sendLobby(code);
   });
 
-  socket.on("start-game", (reply = () => {}) => {
+  socket.on("start-game", (requestedMap = "random", reply = () => {}) => {
+    if (typeof requestedMap === "function") {
+      reply = requestedMap;
+      requestedMap = "random";
+    }
     const code = socket.data.roomCode;
     const room = rooms.get(code);
     if (!room || room.hostId !== socket.id) return reply({ error: "Only the host can start the game." });
+    if (room.started) return reply({ error: "This match has already started." });
     if (room.players.size < 2) return reply({ error: "At least 2 players are needed." });
+    try {
+      room.match = makeMatch([...room.players.values()], requestedMap);
+    } catch (error) {
+      return reply({ error: error.message });
+    }
     room.started = true;
-    reply({});
+    reply({ match: room.match });
     sendLobby(code);
   });
 

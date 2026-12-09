@@ -144,3 +144,23 @@ play as police or thieves. Built with AI agents.
   card/button shadows and quick/bounce timing; screen components consume the
   shared tokens so a future map theme can override colors at the root.
 - Commit:
+
+## Session 7 - 09/12/2026
+- Goal: Start a match with server-assigned roles and a randomized shared map
+- Prompt (short version): add four original map templates, host map selection
+  or Random, connected randomized map generation, shared roles/spawns, and a
+  labeled map display; no movement or gameplay rules yet
+- AI result: added Jellybean Yard, Compound Yard, Market Maze and Danfo Park
+  templates; the server chooses a template, mirrors/rotates its layout,
+  randomizes bushes and unique spawn points, validates each path to the middle
+  jail, and assigns Police/Thief roles before sharing one match snapshot
+- What I had to change or research: no additional packages or server startup;
+  existing Socket.IO lobby updates now carry the match snapshot after Start.
+  The host can choose any template or Random.
+- Test: syntax checks passed for the server and client. Checked all four
+  templates and generated 400 matches across 2–6 players; each template has a
+  centered jail and each generated spawn can reach it. To test in two windows,
+  run `npm start`, create a room in one window, join from the other, choose a
+  map (or Random) as host and start. Confirm both show the same map, labeled
+  roles and spawn positions, and each player sees their role announcement.
+- Commit:
