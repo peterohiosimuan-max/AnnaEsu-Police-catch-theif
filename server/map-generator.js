@@ -31,26 +31,28 @@ function transform(grid) {
   return result;
 }
 
-function reachesJail(grid, spawn) {
+function distancesFrom(grid, spawn) {
   const size = grid.length;
-  const jail = grid.flatMap((line, row) => line.map((cell, col) => cell === "J" ? { row, col } : null)).find(Boolean);
-  if (!jail) return false;
   const pending = [spawn];
-  const visited = new Set([`${spawn.row},${spawn.col}`]);
-  while (pending.length) {
-    const point = pending.shift();
-    if (point.row === jail.row && point.col === jail.col) return true;
+  const distances = new Map([[`${spawn.row},${spawn.col}`, 0]]);
+  for (let index = 0; index < pending.length; index += 1) {
+    const point = pending[index];
     for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const row = point.row + dr;
       const col = point.col + dc;
       const key = `${row},${col}`;
-      if (row >= 0 && col >= 0 && row < size && col < size && grid[row][col] !== "#" && !visited.has(key)) {
-        visited.add(key);
+      if (row >= 0 && col >= 0 && row < size && col < size && grid[row][col] !== "#" && !distances.has(key)) {
+        distances.set(key, distances.get(`${point.row},${point.col}`) + 1);
         pending.push({ row, col });
       }
     }
   }
-  return false;
+  return distances;
+}
+
+function reachesJail(grid, spawn) {
+  const jail = grid.flatMap((line, row) => line.map((cell, col) => cell === "J" ? { row, col } : null)).find(Boolean);
+  return Boolean(jail && distancesFrom(grid, spawn).has(`${jail.row},${jail.col}`));
 }
 
 function makeMatch(players, requestedMap = "random") {
@@ -67,22 +69,53 @@ function makeMatch(players, requestedMap = "random") {
       }
     }));
 
-    const spawnPoints = shuffle(open).slice(0, players.length);
-    const bushPoints = shuffle(open.filter((point) => !spawnPoints.some((spawn) => spawn.row === point.row && spawn.col === point.col)))
-      .slice(0, Math.min(5, Math.max(2, Math.floor(open.length / 10))));
-    bushPoints.forEach(({ row, col }) => { grid[row][col] = "B"; });
-
-    if (spawnPoints.length !== players.length || !spawnPoints.every((spawn) => reachesJail(grid, spawn))) continue;
+    const spawnPool = shuffle(open.filter((point) => reachesJail(grid, point)));
+    if (spawnPool.length < players.length) continue;
 
     const shuffledPlayers = shuffle(players);
     const policeCount = Math.ceil(players.length / 3);
-    const roles = new Map(shuffledPlayers.map((player, index) => [player.id, index < policeCount ? "Police" : "Thief"]));
-    const randomizedSpawns = shuffle(spawnPoints);
+    const police = shuffledPlayers.slice(0, policeCount);
+    const thieves = shuffledPlayers.slice(policeCount);
+    const roles = new Map([...police.map((player) => [player.id, "Police"]), ...thieves.map((player) => [player.id, "Thief"])]);
+    const used = new Set();
+    const assignedSpawns = new Map();
+    shuffle(spawnPool).slice(0, policeCount).forEach((spawn, index) => {
+      assignedSpawns.set(police[index].id, spawn);
+      used.add(`${spawn.row},${spawn.col}`);
+    });
+    const policeDistances = police.map((player) => distancesFrom(grid, assignedSpawns.get(player.id)));
+    thieves.forEach((player) => {
+      const candidates = shuffle(spawnPool.filter((point) => !used.has(`${point.row},${point.col}`)));
+      let farthest = -1;
+      let farthestCandidates = [];
+      candidates.forEach((point) => {
+        const distance = Math.min(...policeDistances.map((distances) => distances.get(`${point.row},${point.col}`) ?? -1));
+        if (distance > farthest) {
+          farthest = distance;
+          farthestCandidates = [point];
+        } else if (distance === farthest) {
+          farthestCandidates.push(point);
+        }
+      });
+      const spawn = randomItem(farthestCandidates);
+      assignedSpawns.set(player.id, spawn);
+      used.add(`${spawn.row},${spawn.col}`);
+    });
+    const spawnPoints = [...assignedSpawns.values()];
+    const bushPoints = shuffle(open.filter((point) => !spawnPoints.some((spawn) => spawn.row === point.row && spawn.col === point.col)))
+      .slice(0, Math.min(5, Math.max(2, Math.floor(open.length / 10))));
+    bushPoints.forEach(({ row, col }) => { grid[row][col] = "B"; });
+    if (![...assignedSpawns.values()].every((spawn) => reachesJail(grid, spawn))) continue;
+
     const assignedPlayers = players.map((player, index) => ({
       id: player.id,
       name: player.name,
       role: roles.get(player.id),
-      spawn: randomizedSpawns[index]
+      spawn: assignedSpawns.get(player.id),
+      position: { ...assignedSpawns.get(player.id) },
+      connected: true,
+      lastSequence: 0,
+      lastRequestAt: 0
     }));
 
     return {

@@ -164,3 +164,26 @@ play as police or thieves. Built with AI agents.
   map (or Random) as host and start. Confirm both show the same map, labeled
   roles and spawn positions, and each player sees their role announcement.
 - Commit:
+
+## Session 8 - 09/12/2026
+- Goal: Add server-authoritative networked movement
+- Prompt (short version): add far Police/Thief starts, a 3-second Police
+  freeze countdown, arrow/WASD and touch controls, validated move requests,
+  synchronized positions, reconnect/disconnect handling and accessible events
+- AI result: thieves spawn at the farthest available reachable cells from the
+  Police; the server validates directions, sequence numbers, map bounds, walls,
+  the round state and a 150 ms move interval; clients render the shared state
+  with role beans, movement hops and periodic live-region announcements
+- What I had to change or research: reconnect uses the room code and the
+  disconnected player's name, restoring that player's role and current tile.
+  Police movement is blocked by the server until the shared 3-second deadline;
+  Thieves can move immediately.
+- Test: syntax checks passed and generated 500 matches across all four maps and
+  2–6 players; role counts, distinct reachable starts and a minimum tested
+  Police-to-Thief path distance of 5 tiles were confirmed. To test in two
+  windows, run `npm start`, create a room in one window and join in the other.
+  Start the round, check the Police countdown and that the Thief can move
+  during it, then use arrows/WASD and the touch arrows. Check walls block,
+  bushes allow passage, both windows show identical bean positions, and a
+  disconnected player disappears and can rejoin with the same room code/name.
+- Commit:

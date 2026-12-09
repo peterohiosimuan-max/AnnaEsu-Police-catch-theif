@@ -51,10 +51,14 @@
       <div class="screen-heading"><p class="eyebrow" id="map-waiting">Waiting for the map</p><h1 id="game-title">Ready, set, <span>dash!</span></h1><p id="map-title">Your shared map is being prepared.</p></div>
       <div class="game-card">
         <div class="game-topline"><div class="timer-slot"><span class="micro-label">TIME</span><strong>02:00</strong></div><div class="score-strip" aria-label="Scoreboard"><span class="score-police"><b aria-hidden="true">●</b> Police <strong>0</strong></span><span class="score-thief"><b aria-hidden="true">◆</b> Thieves <strong>0</strong></span></div></div>
+        <div class="get-ready" id="get-ready" hidden><strong id="get-ready-number" aria-hidden="true">3</strong><span>Police are getting ready — thieves can move!</span></div>
+        <p class="sr-only" id="countdown-sr" role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="round-announcement" id="round-announcement" aria-hidden="true" hidden></p>
         <p class="sr-only" id="round-announcement-sr" role="status" aria-live="polite" aria-atomic="true"></p>
+        <p class="sr-only" id="game-events" role="status" aria-live="polite" aria-atomic="true"></p>
         <div class="board-frame" id="board-frame" aria-label="Match map"></div>
-        <ul class="match-players" id="match-players" aria-label="Players, roles and spawn points"></ul>
+        <div class="touch-controls" aria-label="Move your bean"><button type="button" data-direction="up" aria-label="Move up">↑</button><div><button type="button" data-direction="left" aria-label="Move left">←</button><button type="button" data-direction="down" aria-label="Move down">↓</button><button type="button" data-direction="right" aria-label="Move right">→</button></div></div>
+        <ul class="match-players" id="match-players" aria-label="Players, roles and current positions"></ul>
       </div>
     </section>
     <footer><span>Made for giggles, teamwork &amp; a little friendly chase.</span><span class="footer-star" aria-hidden="true">✦</span></footer>
