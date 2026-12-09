@@ -3,59 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f1ff">
+  <meta name="theme-color" content="#762be0">
   <title>Police Catch Thief — Jellybean Yard</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="lobby.js"></script>
-  <script type="module" src="game.js"></script>
 </head>
 <body>
   <main class="page-shell">
     <header class="topbar">
       <a class="wordmark" href="#home" aria-label="Jellybean Yard home"><span class="brand-mark" aria-hidden="true">✦</span> JELLYBEAN YARD</a>
-      <span class="round-pill"><span class="live-dot" aria-hidden="true"></span> PLAYGROUND PREVIEW</span>
+      <span class="round-pill"><span class="live-dot" aria-hidden="true"></span> PARTY PLAYGROUND</span>
     </header>
 
-    <section class="intro" aria-labelledby="page-title">
-      <div class="intro-copy">
-        <p class="eyebrow">A classic chase, all dressed up</p>
-        <h1 id="page-title">Police <span>Catch</span> Thief!</h1>
-        <p class="lead">Pick a room, meet your crew, and get ready to dash through the Jellybean Yard.</p>
+    <section class="screen home-screen" id="home-screen" aria-labelledby="page-title">
+      <div class="hero-card">
+        <div class="hero-copy"><p class="eyebrow">A classic chase, all dressed up</p><h1 id="page-title">Police <span>Catch</span><br>Thief!</h1><p class="lead">Pick your crew. Make a dash. Try not to get tagged!</p></div>
+        <div class="hero-art" aria-hidden="true"><span class="hero-star star-a">✦</span><span class="hero-star star-b">✹</span><div class="bean bean-cyan"><i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b></div></div>
       </div>
-      <div class="sparkle-art" aria-hidden="true"><span class="sparkle sparkle-one">✦</span><span class="sparkle sparkle-two">✳</span><span class="mini-bean"><i></i><i></i></span></div>
+      <div class="home-card">
+        <div class="home-name"><label for="player-name">Your name</label><input id="player-name" maxlength="20" autocomplete="nickname" placeholder="What should we call you?" aria-describedby="name-help"><small id="name-help">Up to 20 characters</small></div>
+        <div class="action-grid">
+          <form id="create-form" class="action-card create-card"><span class="action-icon" aria-hidden="true">✦</span><h2>Create a room</h2><p>Start a party and invite your friends.</p><input id="create-name" type="hidden"><button class="game-button button-pink" type="submit" disabled>Create room <span aria-hidden="true">→</span></button></form>
+          <form id="join-form" class="action-card join-card"><span class="action-icon" aria-hidden="true">⌁</span><h2>Join a room</h2><p>Got a code? Hop into the game.</p><input id="join-name" type="hidden"><label for="join-code">Room code</label><input id="join-code" maxlength="5" autocomplete="off" placeholder="E.G. A7K2Q" aria-label="Room code"><button class="game-button button-cyan" type="submit" disabled>Join room <span aria-hidden="true">→</span></button></form>
+        </div>
+        <p class="lobby-note" id="lobby-status" aria-live="polite">Bring a friend — rooms are ready for up to 6 players.</p>
+      </div>
     </section>
 
-    <section class="lobby-card" aria-labelledby="lobby-title">
-      <div class="lobby-heading">
-        <div><p class="eyebrow">Your hangout</p><h2 id="lobby-title">Room lobby</h2></div>
-        <span class="room-code"><span>ROOM CODE</span><strong id="room-code">-----</strong></span>
+    <section class="screen lobby-screen" id="lobby-screen" aria-labelledby="lobby-title" hidden>
+      <div class="screen-heading"><p class="eyebrow">Your hangout</p><h1 id="lobby-title">The party is <span>here!</span></h1><p>Gather your crew before the chase begins.</p></div>
+      <div class="lobby-card">
+        <div class="room-banner"><div><span class="micro-label">ROOM CODE</span><strong id="room-code">-----</strong></div><button class="game-button button-yellow copy-button" id="copy-button" type="button">Copy code</button></div>
+        <div class="roster-title"><h2>Players</h2><span class="count" id="player-count">0 / 6</span></div>
+        <ul class="player-list" id="player-list" aria-label="Players in the room"></ul>
+        <p class="lobby-note" id="lobby-status-lobby" aria-live="polite">Waiting for your crew…</p>
+        <button class="game-button button-pink start-button" id="start-button" type="button" disabled>Start game <span aria-hidden="true">→</span></button>
+        <p class="ready-note" id="waiting-note" hidden>✦ Waiting for the host to start the game</p>
       </div>
-      <div class="lobby-content">
-        <div class="roster-panel">
-          <div class="roster-title"><h3>Players</h3><span class="count" id="player-count">0 <span>/ 6</span></span></div>
-          <ul class="player-list" id="player-list" aria-label="Players in the room">
-          </ul>
-          <p class="lobby-note" id="lobby-status" aria-live="polite">Create a room or join a friend's room code.</p>
-          <form id="create-form" class="room-form"><label for="create-name">Your name</label><input id="create-name" maxlength="20" required placeholder="Name"><button class="start-button" type="submit" disabled>Create room</button></form>
-          <form id="join-form" class="room-form"><label for="join-name">Join a room</label><input id="join-name" maxlength="20" required placeholder="Your name"><input id="join-code" maxlength="5" required placeholder="Room code" aria-label="Room code"><button class="start-button" type="submit" disabled>Join room</button></form>
-          <button class="start-button" id="start-button" type="button" disabled>Start game <span aria-hidden="true">→</span></button>
-          <p class="prototype-note">Practice movement below</p>
-        </div>
+    </section>
 
-        <div class="yard-panel">
-          <div class="yard-heading"><div><h3>Jellybean Yard</h3><p>Take a little practice lap!</p></div><span class="map-stamp" aria-hidden="true">MAP<br>01</span></div>
-          <div class="game-frame">
-            <div class="game-grid" role="grid" tabindex="0" aria-label="Jellybean Yard practice map. Use the arrow keys or W A S D to move the police player. Pink padded tiles are walls." id="game-grid"></div>
-            <div class="map-legend" aria-hidden="true"><span><i class="legend-floor"></i> Open path</span><span><i class="legend-wall"></i> Bouncy wall</span></div>
-          </div>
-          <div class="controls-row"><span class="keycap">↑</span><span class="keycap-group"><span class="keycap">←</span><span class="keycap">↓</span><span class="keycap">→</span></span><span class="or-label">or</span><span class="keycap letter">W</span><span class="keycap letter">A</span><span class="keycap letter">S</span><span class="keycap letter">D</span><span class="control-hint">to move</span></div>
-          <p class="touch-hint">On a touch screen? Tap a neighboring floor tile to move.</p>
-          <div class="touch-controls" aria-label="Touch movement controls"><button type="button" data-direction="up" aria-label="Move up">↑</button><div><button type="button" data-direction="left" aria-label="Move left">←</button><button type="button" data-direction="down" aria-label="Move down">↓</button><button type="button" data-direction="right" aria-label="Move right">→</button></div></div>
-        </div>
+    <section class="screen game-screen" id="game-screen" aria-labelledby="game-title" hidden>
+      <div class="screen-heading"><p class="eyebrow">Round loading</p><h1 id="game-title">Ready, set, <span>dash!</span></h1><p>Your game board will appear here.</p></div>
+      <div class="game-card">
+        <div class="game-topline"><div class="timer-slot"><span class="micro-label">TIME</span><strong>02:00</strong></div><div class="score-strip" aria-label="Scoreboard"><span class="score-police"><b aria-hidden="true">●</b> Police <strong>0</strong></span><span class="score-thief"><b aria-hidden="true">◆</b> Thieves <strong>0</strong></span></div></div>
+        <div class="board-frame" role="img" aria-label="Game board placeholder with a checkerboard floor"><div class="board-placeholder"><span aria-hidden="true">✦</span><h2>Game board goes here</h2><p>Your shared chase map will show up when the round begins.</p></div></div>
+        <div class="role-examples" aria-label="Role examples"><div class="role-bean police-bean" aria-label="Police role example"><i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b><span class="police-cap" aria-hidden="true"></span><span class="badge" aria-hidden="true">★</span></div><span>Police</span><div class="role-bean thief-bean" aria-label="Thief role example"><i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b><span class="thief-mask" aria-hidden="true"></span></div><span>Thief</span></div>
       </div>
-      <p class="sr-only" id="game-status" aria-live="polite" aria-atomic="true">Your police bean is ready. Use the arrow keys or W A S D to move.</p>
     </section>
     <footer><span>Made for giggles, teamwork &amp; a little friendly chase.</span><span class="footer-star" aria-hidden="true">✦</span></footer>
   </main>

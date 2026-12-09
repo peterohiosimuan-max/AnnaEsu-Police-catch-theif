@@ -125,3 +125,22 @@ play as police or thieves. Built with AI agents.
   use arrow keys to move the caret; focus the map and move with arrows/WASD.
   Confirm Tab, Enter and Space keep their normal behavior and Ctrl/Alt/Meta
   combinations do not move the bean.
+
+## Session 6 - 09/12/2026
+- Goal: Redesign the client as a bright, playful three-screen party game
+- Prompt (short version): visual redesign only; keep server behavior, add
+  responsive Home, Lobby and placeholder Game screens, preserve accessibility,
+  do not install packages or start the server, commit, and stop
+- AI result: replaced the pale lobby and practice map with a saturated,
+  outlined party-game design; added room-code copying, responsive player
+  cards, host/waiting states and a framed game placeholder with scoreboard,
+  timer and labeled role examples
+- What I had to change or research: the current server does not assign roles,
+  so the lobby does not infer a player's Police or Thief role; the game screen
+  shows explicitly labeled visual examples instead. Used the system rounded
+  font fallback stack, so no font file is needed.
+- Design system: CSS variables for theme colors (cyan, purple, pink, yellow,
+  outlines and shadows), ink/surface colors, three radii, five spacing steps,
+  card/button shadows and quick/bounce timing; screen components consume the
+  shared tokens so a future map theme can override colors at the root.
+- Commit:
