@@ -96,7 +96,7 @@ Multiplayer Police Catch Thief, a Nigerian childhood game, with a shared map, a 
 - What I built: Server-owned deadline and win result; client countdown; 20-second bean retention and same-name/code reconnect; expiry and host notifications; timer/rescue/protection/disconnect reset; one visible game-over reason with a screen-reader-only announcement.
 - What I could NOT verify: Three-window browser play, real disconnect/reconnect timing, host handoff and the 120-second end were not run during this session.
 - My test result:
-- Commit: (filled with the implementation commit after it is created)
+- Commit: `91fe805 Add timer and disconnect rules`
 
 ## Problems and fixes
 
