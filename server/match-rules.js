@@ -88,8 +88,14 @@ function endProtection(match, protectionUntil) {
 
 function policeWinResult(match) {
   const thieves = match.players.filter((player) => player.role === "Thief");
-  if (!thieves.length || thieves.some((player) => player.state !== "jailed")) return null;
+  if (thieves.some((player) => player.state !== "jailed")) return null;
   return { winner: "Police", reason: "Every thief has been sent to jail." };
+}
+
+function thievesWinResult(match) {
+  const police = match.players.filter((player) => player.role === "Police");
+  if (police.length) return null;
+  return { winner: "Thieves", reason: "All Police players left the game." };
 }
 
 function shuffle(items) {
@@ -104,6 +110,7 @@ function shuffle(items) {
 module.exports = {
   tagPlayersOnSameTile,
   policeWinResult,
+  thievesWinResult,
   jailPosition,
   rescueDenial,
   beginRescue,

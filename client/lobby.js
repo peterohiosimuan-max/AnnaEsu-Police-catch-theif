@@ -37,6 +37,7 @@ const rescueProgress = document.querySelector("#rescue-progress");
 const rescueCountdown = document.querySelector("#rescue-countdown");
 const policeScore = document.querySelector("#police-score");
 const thiefScore = document.querySelector("#thief-score");
+const roundTimer = document.querySelector("#round-timer");
 const gameCard = document.querySelector("#game-card");
 const gameHeading = document.querySelector("#game-heading");
 const gameOverPanel = document.querySelector("#game-over-panel");
@@ -60,6 +61,7 @@ let tagAnnouncementTimer = null;
 let rescueTimer = null;
 let rescueKey = null;
 let rescueLastSecond = null;
+let roundTimerInterval = null;
 
 function updateFormButtons() {
   createName.value = playerName.value;
@@ -226,6 +228,20 @@ function startCountdown(until) {
   if (countdownLastValue !== 0) countdownTimer = window.setInterval(update, 100);
 }
 
+function startRoundTimer(endsAt) {
+  if (roundTimerInterval) window.clearInterval(roundTimerInterval);
+  const update = () => {
+    const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+    roundTimer.textContent = `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`;
+    if (!remaining) {
+      window.clearInterval(roundTimerInterval);
+      roundTimerInterval = null;
+    }
+  };
+  update();
+  if (endsAt > Date.now()) roundTimerInterval = window.setInterval(update, 250);
+}
+
 function renderMatch(match, myId, event = null) {
   if (!match) return;
   currentMatch = match;
@@ -334,6 +350,8 @@ function renderMatch(match, myId, event = null) {
   gameHeading.hidden = Boolean(gameOver);
   gameOverPanel.hidden = !gameOver;
   if (gameOver) {
+    if (roundTimerInterval) window.clearInterval(roundTimerInterval);
+    roundTimerInterval = null;
     if (countdownTimer) window.clearInterval(countdownTimer);
     countdownTimer = null;
     countdownBanner.hidden = true;
@@ -359,6 +377,7 @@ function renderMatch(match, myId, event = null) {
       window.setTimeout(() => { roundAnnouncement.hidden = true; }, 4500);
     }
     startCountdown(match.policeFrozenUntil);
+    startRoundTimer(match.roundEndsAt);
   }
 }
 
@@ -421,6 +440,15 @@ socket.on("lobby", (room) => {
   gameHeading.hidden = false;
   gameOverPanel.hidden = true;
   if (!room.started) {
+    if (countdownTimer) window.clearInterval(countdownTimer);
+    countdownTimer = null;
+    countdownBanner.hidden = true;
+    if (roundTimerInterval) window.clearInterval(roundTimerInterval);
+    roundTimerInterval = null;
+    renderedRoundStart = null;
+    moveSequence = 0;
+    currentMatch = null;
+    roundTimer.textContent = "02:00";
     openJailButton.hidden = true;
     renderRescue(null);
   }
@@ -491,7 +519,8 @@ function handleMatchUpdate({ match, event, hostId } = {}) {
   renderMatch(match, myPlayerId, event);
   if (!event) return;
   queueTagAnnouncement(event.tags);
-  if (event.type === "disconnect") gameEvents.textContent = `${event.name} disconnected.`;
+  if (event.type === "disconnect") gameEvents.textContent = `${event.name} disconnected. They have 20 seconds to rejoin with the same room code and name.${event.newHost ? ` ${event.newHost} is the new host.` : ""}`;
+  if (event.type === "disconnect-expired") gameEvents.textContent = `${event.name}'s reconnect time expired; they left the round.`;
   if (event.type === "reconnect") gameEvents.textContent = `${event.name} reconnected.`;
   if (event.type === "rescue-start") gameEvents.textContent = `${event.playerName} is opening the jail.`;
   if (event.type === "rescue-cancelled") gameEvents.textContent = `${event.playerName}'s rescue was cancelled.`;

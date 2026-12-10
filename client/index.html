@@ -50,7 +50,7 @@
     <section class="screen game-screen" id="game-screen" aria-labelledby="game-title" hidden>
       <div class="screen-heading" id="game-heading"><p class="eyebrow" id="map-waiting">Waiting for the map</p><h1 id="game-title">Ready, set, <span>dash!</span></h1><p id="map-title">Your shared map is being prepared.</p></div>
       <div class="game-card" id="game-card">
-        <div class="game-topline"><div class="timer-slot"><span class="micro-label">TIME</span><strong>02:00</strong></div><div class="score-strip" aria-label="Scoreboard"><span class="score-police"><b aria-hidden="true">●</b> Police · jailed <strong id="police-score">0</strong></span><span class="score-thief"><b aria-hidden="true">◆</b> Thieves · free <strong id="thief-score">0</strong></span></div></div>
+        <div class="game-topline"><div class="timer-slot"><span class="micro-label">TIME</span><strong id="round-timer">02:00</strong></div><div class="score-strip" aria-label="Scoreboard"><span class="score-police"><b aria-hidden="true">●</b> Police · jailed <strong id="police-score">0</strong></span><span class="score-thief"><b aria-hidden="true">◆</b> Thieves · free <strong id="thief-score">0</strong></span></div></div>
         <div class="get-ready" id="get-ready" hidden><strong id="get-ready-number" aria-hidden="true">3</strong><span>Police are getting ready — thieves can move!</span></div>
         <button class="game-button button-yellow open-jail-button" id="open-jail" type="button" hidden>Open jail</button>
         <div class="rescue-widget" id="rescue-widget" hidden><strong id="rescue-title">Opening the jail</strong><progress id="rescue-progress" max="2000" value="0" aria-label="Jail rescue progress"></progress><p id="rescue-countdown" role="status" aria-live="polite" aria-atomic="true"></p></div>
@@ -64,7 +64,7 @@
       </div>
       <div class="game-over-panel" id="game-over-panel" hidden>
         <p class="eyebrow">Round complete</p><h2 id="game-over-title">Police win!</h2><p id="game-over-summary"></p>
-        <p class="game-over-announcement" id="game-over-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+        <p class="sr-only" id="game-over-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
         <button class="game-button button-yellow" id="back-to-lobby" type="button" hidden>Back to lobby</button>
         <p class="game-over-waiting" id="game-over-waiting" hidden>Waiting for the host to return everyone to the lobby.</p>
       </div>

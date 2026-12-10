@@ -13,7 +13,8 @@ const {
   rescueIsValid,
   cancelRescue,
   completeRescue,
-  endProtection
+  endProtection,
+  thievesWinResult
 } = require("./match-rules");
 
 const app = express();
@@ -60,6 +61,11 @@ function cancelRoomRescue(room) {
   return rescue;
 }
 
+function clearDisconnectTimers(room) {
+  room.disconnectTimers.forEach((timer) => clearTimeout(timer));
+  room.disconnectTimers.clear();
+}
+
 function scheduleProtectionEnd(room, protectionUntil) {
   const timer = setTimeout(() => {
     room.protectionTimers.delete(timer);
@@ -101,9 +107,42 @@ function leaveRoom(socket) {
     rooms.delete(code);
     return;
   }
-  if (room.hostId === socket.id) room.hostId = room.players.keys().next().value;
+  const wasHost = room.hostId === socket.id;
+  if (wasHost) room.hostId = room.players.keys().next().value;
   if (room.match) {
-    sendMatchUpdate(room, { type: "disconnect", name: matchPlayer?.name || "A player" });
+    const cancelledRescue = matchPlayer && room.match.rescue?.playerId === matchPlayer.id ? cancelRoomRescue(room) : null;
+    const expiresAt = Date.now() + 20000;
+    if (matchPlayer) {
+      matchPlayer.disconnectExpiresAt = expiresAt;
+      const expiry = setTimeout(() => {
+        const currentRoom = rooms.get(code);
+        if (!currentRoom?.roundRunning) return;
+        const playerIndex = currentRoom?.match?.players.findIndex((player) => player.id === matchPlayer.id && !player.connected && player.disconnectExpiresAt === expiresAt);
+        if (playerIndex === undefined || playerIndex < 0) return;
+        const [expired] = currentRoom.match.players.splice(playerIndex, 1);
+        currentRoom.players.delete(expired.id);
+        const noThieves = !currentRoom.match.players.some((player) => player.role === "Thief");
+        const noPolice = !currentRoom.match.players.some((player) => player.role === "Police");
+        const gameOver = noThieves
+          ? { winner: "Police", reason: "All thieves left the game." }
+          : noPolice
+            ? { winner: "Thieves", reason: "All Police players left the game." }
+            : policeWinResult(currentRoom.match) || thievesWinResult(currentRoom.match);
+        if (gameOver) {
+          currentRoom.roundRunning = false;
+          currentRoom.match.gameOver = gameOver;
+          clearTimeout(currentRoom.roundTimer);
+          currentRoom.roundTimer = null;
+          clearDisconnectTimers(currentRoom);
+          io.to(code).emit("gameOver", { winner: gameOver.winner, reason: gameOver.reason, match: currentRoom.match, event: { type: "player-expired", name: expired.name, gameOver }, hostId: currentRoom.hostId });
+        } else {
+          sendMatchUpdate(currentRoom, { type: "disconnect-expired", name: expired.name });
+        }
+        sendLobby(code);
+      }, 20000);
+      room.disconnectTimers.set(matchPlayer.id, expiry);
+    }
+    sendMatchUpdate(room, { type: "disconnect", name: matchPlayer?.name || "A player", expiresAt, newHost: wasHost && room.hostId ? room.players.get(room.hostId)?.name : null, cancelledRescue: cancelledRescue?.playerName || null });
     return;
   }
   sendLobby(code);
@@ -115,7 +154,7 @@ io.on("connection", (socket) => {
     const name = String(rawName || "").trim().slice(0, 20);
     if (!name) return reply({ error: "Enter your name." });
     const code = makeCode();
-    const room = { code, hostId: socket.id, players: new Map([[socket.id, { id: socket.id, name }]]), started: false, roundRunning: false, match: null, rescueTimer: null, protectionTimers: new Set() };
+    const room = { code, hostId: socket.id, players: new Map([[socket.id, { id: socket.id, name }]]), started: false, roundRunning: false, match: null, rescueTimer: null, roundTimer: null, disconnectTimers: new Map(), protectionTimers: new Set() };
     rooms.set(code, room);
     socket.data.roomCode = code;
     socket.join(code);
@@ -134,6 +173,10 @@ io.on("connection", (socket) => {
       const reconnects = room.match.players.filter((player) => !player.connected && player.name.toLowerCase() === name.toLowerCase());
       if (reconnects.length !== 1) return reply({ error: "That room has already started. Reconnect with the disconnected player's name." });
       const player = reconnects[0];
+      if (player.disconnectExpiresAt <= Date.now()) return reply({ error: "Your reconnect time has expired." });
+      clearTimeout(room.disconnectTimers.get(player.id));
+      room.disconnectTimers.delete(player.id);
+      player.disconnectExpiresAt = null;
       player.id = socket.id;
       player.connected = true;
       player.lastSequence = 0;
@@ -171,9 +214,23 @@ io.on("connection", (socket) => {
     }
     const now = Date.now();
     room.match.roundStartedAt = now;
+    room.match.roundEndsAt = now + 120000;
     room.match.policeFrozenUntil = now + 3000;
     room.started = true;
     room.roundRunning = true;
+    room.roundTimer = setTimeout(() => {
+      if (!room.roundRunning || !room.match) return;
+      const freeThief = room.match.players.some((player) => player.role === "Thief" && player.state === "free");
+      const result = freeThief
+        ? { winner: "Thieves", reason: "Time ran out with at least one thief still free." }
+        : policeWinResult(room.match);
+      if (!result) return;
+      room.roundRunning = false;
+      room.match.gameOver = result;
+      room.roundTimer = null;
+      clearDisconnectTimers(room);
+      io.to(code).emit("gameOver", { ...result, match: room.match, event: { type: "gameOver", gameOver: result }, hostId: room.hostId });
+    }, 120000);
     reply({ match: room.match });
     sendLobby(code);
   });
@@ -185,9 +242,12 @@ io.on("connection", (socket) => {
     if (room.hostId !== socket.id) return reply({ error: "Only the host can return to the lobby." });
     room.started = false;
     room.roundRunning = false;
+    clearTimeout(room.roundTimer);
+    room.roundTimer = null;
     cancelRoomRescue(room);
     room.protectionTimers.forEach((timer) => clearTimeout(timer));
     room.protectionTimers.clear();
+    clearDisconnectTimers(room);
     room.match = null;
     reply({});
     sendLobby(code);
@@ -229,6 +289,9 @@ io.on("connection", (socket) => {
     const gameOver = policeWinResult(room.match);
     if (gameOver) {
       room.roundRunning = false;
+      clearTimeout(room.roundTimer);
+      room.roundTimer = null;
+      clearDisconnectTimers(room);
       room.match.gameOver = gameOver;
     }
     reply({ accepted: true });
