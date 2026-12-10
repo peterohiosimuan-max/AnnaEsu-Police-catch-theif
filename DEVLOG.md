@@ -187,3 +187,23 @@ play as police or thieves. Built with AI agents.
   bushes allow passage, both windows show identical bean positions, and a
   disconnected player disappears and can rejoin with the same room code/name.
 - Commit:
+
+## Session 9 - 10/12/2026
+- Goal: Add server-authoritative tagging, jail state and Police win condition
+- Prompt (short version): tag free Thieves on tile overlap, move them to jail,
+  show status and live counts, end the round when all are jailed, and provide
+  an accessible game-over view with a host return-to-lobby action
+- AI result: server movement now resolves overlaps in either movement order,
+  marks Thieves jailed at the jail tile, ignores their later moves, broadcasts
+  tag and score state, and emits `gameOver` when all Thieves are jailed
+- What I had to change or research: the game board and player cards now show
+  Free/Jailed labels and a bars icon; the Police score counts jailed Thieves
+  and the Thief score counts free Thieves. The host can return everyone to the
+  lobby after the Police win.
+- Test: syntax checks passed. Direct server-rule checks passed for multi-player
+  tagging, shared jail occupancy, already-jailed immunity and the Police win
+  result. To test in two side-by-side windows, run `npm start`, create and join
+  a room, start a match and move a bean onto the other role's tile (or move a
+  free Thief onto Police). Confirm both windows show Jailed, the bars icon,
+  updated counts and the result; verify the host can return to the lobby.
+- Commit:

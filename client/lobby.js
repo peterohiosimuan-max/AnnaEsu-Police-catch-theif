@@ -30,6 +30,16 @@ const countdownBanner = document.querySelector("#get-ready");
 const countdownNumber = document.querySelector("#get-ready-number");
 const countdownSr = document.querySelector("#countdown-sr");
 const gameEvents = document.querySelector("#game-events");
+const policeScore = document.querySelector("#police-score");
+const thiefScore = document.querySelector("#thief-score");
+const gameCard = document.querySelector("#game-card");
+const gameHeading = document.querySelector("#game-heading");
+const gameOverPanel = document.querySelector("#game-over-panel");
+const gameOverTitle = document.querySelector("#game-over-title");
+const gameOverSummary = document.querySelector("#game-over-summary");
+const gameOverAnnouncement = document.querySelector("#game-over-announcement");
+const backToLobbyButton = document.querySelector("#back-to-lobby");
+const gameOverWaiting = document.querySelector("#game-over-waiting");
 const createButton = createForm.querySelector('button[type="submit"]');
 const joinButton = joinForm.querySelector('button[type="submit"]');
 let currentMatch = null;
@@ -39,6 +49,9 @@ let countdownTimer = null;
 let countdownLastValue = null;
 let renderedRoundStart = null;
 let lastMoveAnnouncementAt = 0;
+let isHost = false;
+let pendingTagNames = [];
+let tagAnnouncementTimer = null;
 
 function updateFormButtons() {
   createName.value = playerName.value;
@@ -75,9 +88,9 @@ startButton.addEventListener("click", () => {
   });
 });
 
-function renderBean(role, extraClass = "") {
+function renderBean(role, extraClass = "", state = "free") {
   const bean = document.createElement("span");
-  bean.className = `map-bean ${role.toLowerCase()} ${extraClass}`.trim();
+  bean.className = `map-bean ${role.toLowerCase()} ${state === "jailed" ? "jailed" : ""} ${extraClass}`.trim();
   bean.setAttribute("aria-hidden", "true");
   bean.innerHTML = '<i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b>';
   const accessory = document.createElement("b");
@@ -91,6 +104,16 @@ function renderBean(role, extraClass = "") {
   } else {
     accessory.className = "thief-mask";
     bean.append(accessory);
+    const bars = document.createElement("span");
+    bars.className = "jail-bars";
+    bars.setAttribute("aria-hidden", "true");
+    bars.innerHTML = "<i></i><i></i><i></i>";
+      bars.hidden = state !== "jailed";
+    bean.append(bars);
+    const stateLabel = document.createElement("span");
+    stateLabel.className = "bean-state-label";
+    stateLabel.textContent = state === "jailed" ? "Jailed" : "Free";
+    bean.append(stateLabel);
   }
   return bean;
 }
@@ -127,6 +150,9 @@ function renderMatch(match, myId, event = null) {
   if (myId) myPlayerId = myId;
   const { map, players } = match;
   const activePlayers = players.filter((player) => player.connected !== false);
+  const thieves = players.filter((player) => player.role === "Thief");
+  policeScore.textContent = String(thieves.filter((player) => player.state === "jailed").length);
+  thiefScore.textContent = String(thieves.filter((player) => player.state !== "jailed").length);
   mapTitle.textContent = map.name;
   mapWaiting.hidden = true;
   boardFrame.replaceChildren();
@@ -156,12 +182,12 @@ function renderMatch(match, myId, event = null) {
     tile.setAttribute("role", "gridcell");
     const label = kind === "#" ? "Wall" : kind === "B" ? "Bush" : kind === "J" ? "Jail" : "Open path";
     tile.setAttribute("aria-label", onTile.length
-      ? `${onTile.map((player) => `${player.name}, ${player.role}`).join(" and ")}, row ${rowIndex + 1}, column ${colIndex + 1}`
+      ? `${onTile.map((player) => `${player.name}, ${player.role}${player.role === "Thief" ? `, ${player.state === "jailed" ? "Jailed" : "Free"}` : ""}`).join(" and ")}, row ${rowIndex + 1}, column ${colIndex + 1}`
       : `${label}, row ${rowIndex + 1}, column ${colIndex + 1}`);
     if (onTile.length) {
       const beans = document.createElement("span");
       beans.className = "tile-beans";
-      onTile.forEach((player) => beans.append(renderBean(player.role, event?.playerId === player.id ? "hop" : "")));
+      onTile.forEach((player) => beans.append(renderBean(player.role, event?.playerId === player.id ? "hop" : "", player.state)));
       tile.append(beans);
     } else if (kind === "J") {
       const jailLabel = document.createElement("span");
@@ -178,8 +204,8 @@ function renderMatch(match, myId, event = null) {
   activePlayers.forEach((player) => {
     const row = document.createElement("li");
     row.className = `match-player ${player.role.toLowerCase()}`;
-    const bean = renderBean(player.role);
-    bean.className = `avatar ${player.role.toLowerCase()}`;
+    const bean = renderBean(player.role, "", player.state);
+    bean.className = `avatar ${player.role.toLowerCase()} ${player.state === "jailed" ? "jailed" : ""}`.trim();
     const label = document.createElement("span");
     label.className = "match-player-name";
     label.textContent = player.name;
@@ -189,9 +215,44 @@ function renderMatch(match, myId, event = null) {
     const spawn = document.createElement("small");
     const position = player.position || player.spawn;
     spawn.textContent = `Position ${position.row + 1}, ${position.col + 1}`;
-    row.append(bean, label, role, spawn);
+    row.append(bean, label, role);
+    if (player.role === "Thief") {
+      const state = document.createElement("span");
+      state.className = `player-state ${player.state === "jailed" ? "jailed" : "free"}`;
+      if (player.state === "jailed") {
+        const bars = document.createElement("span");
+        bars.className = "cage-icon";
+        bars.setAttribute("aria-hidden", "true");
+        bars.innerHTML = "<i></i><i></i><i></i>";
+        state.append(bars);
+      }
+      const stateText = document.createElement("span");
+      stateText.textContent = player.state === "jailed" ? "Jailed" : "Free";
+      state.append(stateText);
+      row.append(state);
+    }
+    row.append(spawn);
     matchPlayersList.append(row);
   });
+
+  const gameOver = match.gameOver;
+  gameCard.hidden = Boolean(gameOver);
+  gameHeading.hidden = Boolean(gameOver);
+  gameOverPanel.hidden = !gameOver;
+  if (gameOver) {
+    if (countdownTimer) window.clearInterval(countdownTimer);
+    countdownTimer = null;
+    countdownBanner.hidden = true;
+    countdownSr.textContent = "";
+    gameOverTitle.textContent = `${gameOver.winner} win!`;
+    gameOverSummary.textContent = gameOver.reason;
+    gameOverAnnouncement.textContent = `Game over. ${gameOver.winner} win. ${gameOver.reason}`;
+    backToLobbyButton.hidden = !isHost;
+    gameOverWaiting.hidden = isHost;
+    gameScreen.setAttribute("aria-labelledby", "game-over-title");
+  } else {
+    gameScreen.setAttribute("aria-labelledby", "game-title");
+  }
 
   if (match.roundStartedAt !== renderedRoundStart) {
     renderedRoundStart = match.roundStartedAt;
@@ -209,14 +270,14 @@ function renderMatch(match, myId, event = null) {
 
 function requestMove(direction) {
   const player = currentMatch?.players.find((entry) => entry.id === myPlayerId && entry.connected !== false);
-  if (!player || gameScreen.hidden) return;
+  if (!player || gameScreen.hidden || currentMatch.gameOver) return;
   if (player.role === "Police" && Date.now() < currentMatch.policeFrozenUntil) return;
   moveSequence += 1;
   socket.emit("move-request", { direction, sequence: moveSequence });
 }
 
 document.addEventListener("keydown", (event) => {
-  if (!currentMatch || gameScreen.hidden || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (!currentMatch || currentMatch.gameOver || gameScreen.hidden || event.ctrlKey || event.altKey || event.metaKey) return;
   const target = event.target;
   if (target instanceof Element && (target.closest("input, textarea, select, button, [contenteditable='true']") || target.isContentEditable)) return;
   const directions = {
@@ -235,11 +296,38 @@ document.querySelectorAll("[data-direction]").forEach((button) => {
   button.addEventListener("click", () => requestMove(button.dataset.direction));
 });
 
+backToLobbyButton.addEventListener("click", () => {
+  socket.emit("back-to-lobby", (result) => {
+    if (result.error) gameEvents.textContent = result.error;
+  });
+});
+
+function queueTagAnnouncement(tags) {
+  if (!tags?.length) return;
+  pendingTagNames.push(...tags.map((tag) => tag.name));
+  if (tagAnnouncementTimer) return;
+  tagAnnouncementTimer = window.setTimeout(() => {
+    const names = [...new Set(pendingTagNames)];
+    const last = names.pop();
+    const subjects = names.length ? `${names.join(", ")} and ${last}` : last;
+    gameEvents.textContent = names.length
+      ? `${subjects} were caught and are in jail.`
+      : `${subjects} was caught and is in jail.`;
+    pendingTagNames = [];
+    tagAnnouncementTimer = null;
+  }, 700);
+}
+
 socket.on("lobby", (room) => {
+  isHost = room.hostId === room.me;
   homeScreen.hidden = true;
   lobbyScreen.hidden = room.started;
   gameScreen.hidden = !room.started;
-  mapChoiceWrap.hidden = room.hostId !== room.me;
+  gameCard.hidden = false;
+  gameHeading.hidden = false;
+  gameOverPanel.hidden = true;
+  gameScreen.setAttribute("aria-labelledby", "game-title");
+  mapChoiceWrap.hidden = !isHost;
   roomCode.textContent = room.code;
   copyButton.textContent = "Copy code";
   playerCount.textContent = `${room.players.length} / 6`;
@@ -296,16 +384,25 @@ socket.on("lobby", (room) => {
   if (room.started) renderMatch(room.match, room.me);
 });
 
-socket.on("match-state", ({ match, event } = {}) => {
+function handleMatchUpdate({ match, event, hostId } = {}) {
+  if (hostId !== undefined) {
+    isHost = hostId === myPlayerId;
+    backToLobbyButton.hidden = !isHost;
+    gameOverWaiting.hidden = isHost;
+  }
   renderMatch(match, myPlayerId, event);
   if (!event) return;
+  queueTagAnnouncement(event.tags);
   if (event.type === "disconnect") gameEvents.textContent = `${event.name} disconnected.`;
   if (event.type === "reconnect") gameEvents.textContent = `${event.name} reconnected.`;
   if (event.type === "move" && Date.now() - lastMoveAnnouncementAt >= 2200) {
     lastMoveAnnouncementAt = Date.now();
     gameEvents.textContent = `${event.name} moved.`;
   }
-});
+}
+
+socket.on("match-state", handleMatchUpdate);
+socket.on("gameOver", ({ match, event } = {}) => handleMatchUpdate({ match, event }));
 
 copyButton.addEventListener("click", async () => {
   try {

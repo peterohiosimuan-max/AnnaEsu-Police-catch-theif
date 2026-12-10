@@ -111,6 +111,7 @@ function makeMatch(players, requestedMap = "random") {
       id: player.id,
       name: player.name,
       role: roles.get(player.id),
+      state: roles.get(player.id) === "Thief" ? "free" : null,
       spawn: assignedSpawns.get(player.id),
       position: { ...assignedSpawns.get(player.id) },
       connected: true,
