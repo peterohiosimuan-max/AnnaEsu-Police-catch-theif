@@ -5,7 +5,16 @@ const express = require("express");
 const { createServer } = require("node:http");
 const { Server } = require("socket.io");
 const { makeMatch } = require("./map-generator");
-const { tagPlayersOnSameTile, policeWinResult } = require("./match-rules");
+const {
+  tagPlayersOnSameTile,
+  policeWinResult,
+  rescueDenial,
+  beginRescue,
+  rescueIsValid,
+  cancelRescue,
+  completeRescue,
+  endProtection
+} = require("./match-rules");
 
 const app = express();
 const httpServer = createServer(app);
@@ -44,6 +53,41 @@ function sendMatchUpdate(room, event) {
   io.to(room.code).emit("match-state", { match: room.match, event, hostId: room.hostId });
 }
 
+function cancelRoomRescue(room) {
+  const rescue = cancelRescue(room.match);
+  if (room.rescueTimer) clearTimeout(room.rescueTimer);
+  room.rescueTimer = null;
+  return rescue;
+}
+
+function scheduleProtectionEnd(room, protectionUntil) {
+  const timer = setTimeout(() => {
+    room.protectionTimers.delete(timer);
+    if (!room.match) return;
+    const names = endProtection(room.match, protectionUntil);
+    if (names.length) sendMatchUpdate(room, { type: "protection-ended", names });
+  }, Math.max(0, protectionUntil - Date.now()));
+  room.protectionTimers.add(timer);
+}
+
+function finishRescue(code, playerId, completesAt) {
+  const room = rooms.get(code);
+  if (!room?.roundRunning || !room.match?.rescue || room.match.rescue.playerId !== playerId || room.match.rescue.completesAt !== completesAt) return;
+  if (Date.now() < completesAt) {
+    room.rescueTimer = setTimeout(() => finishRescue(code, playerId, completesAt), completesAt - Date.now());
+    return;
+  }
+  const result = completeRescue(room.match, Date.now());
+  room.rescueTimer = null;
+  if (!result) {
+    const rescue = cancelRoomRescue(room);
+    if (rescue) sendMatchUpdate(room, { type: "rescue-cancelled", playerName: rescue.playerName });
+    return;
+  }
+  sendMatchUpdate(room, { type: "rescue-complete", ...result });
+  scheduleProtectionEnd(room, result.protectionUntil);
+}
+
 function leaveRoom(socket) {
   const code = socket.data.roomCode;
   if (!code) return;
@@ -71,7 +115,7 @@ io.on("connection", (socket) => {
     const name = String(rawName || "").trim().slice(0, 20);
     if (!name) return reply({ error: "Enter your name." });
     const code = makeCode();
-    const room = { code, hostId: socket.id, players: new Map([[socket.id, { id: socket.id, name }]]), started: false, roundRunning: false, match: null };
+    const room = { code, hostId: socket.id, players: new Map([[socket.id, { id: socket.id, name }]]), started: false, roundRunning: false, match: null, rescueTimer: null, protectionTimers: new Set() };
     rooms.set(code, room);
     socket.data.roomCode = code;
     socket.join(code);
@@ -141,6 +185,9 @@ io.on("connection", (socket) => {
     if (room.hostId !== socket.id) return reply({ error: "Only the host can return to the lobby." });
     room.started = false;
     room.roundRunning = false;
+    cancelRoomRescue(room);
+    room.protectionTimers.forEach((timer) => clearTimeout(timer));
+    room.protectionTimers.clear();
     room.match = null;
     reply({});
     sendLobby(code);
@@ -176,7 +223,9 @@ io.on("connection", (socket) => {
     }
     player.lastRequestAt = now;
     player.position = { row: nextRow, col: nextCol };
-    const tags = tagPlayersOnSameTile(room.match);
+    const tags = tagPlayersOnSameTile(room.match, now);
+    let cancelledRescue = null;
+    if (room.match.rescue && !rescueIsValid(room.match)) cancelledRescue = cancelRoomRescue(room);
     const gameOver = policeWinResult(room.match);
     if (gameOver) {
       room.roundRunning = false;
@@ -188,6 +237,7 @@ io.on("connection", (socket) => {
       playerId: player.id,
       name: player.name,
       tags,
+      cancelledRescue: cancelledRescue?.playerName || null,
       gameOver
     };
     if (gameOver) {
@@ -195,6 +245,19 @@ io.on("connection", (socket) => {
     } else {
       sendMatchUpdate(room, event);
     }
+  });
+
+  socket.on("open-jail", (reply = () => {}) => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room?.roundRunning || !room.match) return reply({ error: "The round is not running." });
+    const denial = rescueDenial(room.match, socket.id);
+    if (denial) return reply({ error: denial });
+    const rescue = beginRescue(room.match, socket.id, Date.now());
+    if (!rescue) return reply({ error: "The rescue could not be started." });
+    room.rescueTimer = setTimeout(() => finishRescue(code, socket.id, rescue.completesAt), 2000);
+    reply({ accepted: true });
+    sendMatchUpdate(room, { type: "rescue-start", playerId: socket.id, playerName: rescue.playerName, rescue });
   });
 
   socket.on("disconnect", () => leaveRoom(socket));

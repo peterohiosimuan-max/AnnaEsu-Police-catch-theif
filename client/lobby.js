@@ -30,6 +30,11 @@ const countdownBanner = document.querySelector("#get-ready");
 const countdownNumber = document.querySelector("#get-ready-number");
 const countdownSr = document.querySelector("#countdown-sr");
 const gameEvents = document.querySelector("#game-events");
+const openJailButton = document.querySelector("#open-jail");
+const rescueWidget = document.querySelector("#rescue-widget");
+const rescueTitle = document.querySelector("#rescue-title");
+const rescueProgress = document.querySelector("#rescue-progress");
+const rescueCountdown = document.querySelector("#rescue-countdown");
 const policeScore = document.querySelector("#police-score");
 const thiefScore = document.querySelector("#thief-score");
 const gameCard = document.querySelector("#game-card");
@@ -52,6 +57,9 @@ let lastMoveAnnouncementAt = 0;
 let isHost = false;
 let pendingTagNames = [];
 let tagAnnouncementTimer = null;
+let rescueTimer = null;
+let rescueKey = null;
+let rescueLastSecond = null;
 
 function updateFormButtons() {
   createName.value = playerName.value;
@@ -88,9 +96,75 @@ startButton.addEventListener("click", () => {
   });
 });
 
-function renderBean(role, extraClass = "", state = "free") {
+openJailButton.addEventListener("click", () => {
+  socket.emit("open-jail", (result) => {
+    if (result.error) gameEvents.textContent = result.error;
+  });
+});
+
+function addShieldIcon(parent) {
+  const icon = document.createElement("span");
+  icon.className = "shield-icon";
+  icon.setAttribute("aria-hidden", "true");
+  parent.append(icon);
+}
+
+function addProtectionCountdown(parent, until) {
+  const countdown = document.createElement("small");
+  countdown.className = "protection-countdown";
+  countdown.dataset.protectionUntil = String(until);
+  parent.append(countdown);
+  updateProtectionCountdowns();
+}
+
+function updateProtectionCountdowns() {
+  document.querySelectorAll("[data-protection-until]").forEach((node) => {
+    const seconds = Math.max(0, Math.ceil((Number(node.dataset.protectionUntil) - Date.now()) / 1000));
+    node.textContent = `${seconds}s`;
+    node.setAttribute("aria-label", `${seconds} seconds of protection remaining`);
+  });
+}
+
+window.setInterval(updateProtectionCountdowns, 250);
+
+function renderRescue(rescue) {
+  if (!rescue) {
+    if (rescueTimer) window.clearInterval(rescueTimer);
+    rescueTimer = null;
+    rescueKey = null;
+    rescueLastSecond = null;
+    rescueWidget.hidden = true;
+    rescueProgress.value = 0;
+    rescueCountdown.textContent = "";
+    return;
+  }
+  rescueWidget.hidden = false;
+  rescueTitle.textContent = `${rescue.playerName} is opening the jail`;
+  const key = `${rescue.playerId}:${rescue.startedAt}`;
+  if (key !== rescueKey) {
+    if (rescueTimer) window.clearInterval(rescueTimer);
+    rescueKey = key;
+    rescueLastSecond = null;
+    const update = () => {
+      const remaining = Math.max(0, rescue.completesAt - Date.now());
+      const seconds = Math.ceil(remaining / 1000);
+      rescueProgress.value = Math.min(2000, 2000 - remaining);
+      if (seconds > 0) {
+        if (seconds !== rescueLastSecond) rescueCountdown.textContent = `${seconds} second${seconds === 1 ? "" : "s"} remaining`;
+      } else if (rescueLastSecond !== 0) {
+        rescueCountdown.textContent = "Finishing rescue…";
+      }
+      rescueLastSecond = seconds;
+    };
+    update();
+    rescueTimer = window.setInterval(update, 100);
+  }
+}
+
+function renderBean(role, extraClass = "", state = "free", protectedUntil = null) {
+  const isProtected = role === "Thief" && state === "free" && protectedUntil > Date.now();
   const bean = document.createElement("span");
-  bean.className = `map-bean ${role.toLowerCase()} ${state === "jailed" ? "jailed" : ""} ${extraClass}`.trim();
+  bean.className = `map-bean ${role.toLowerCase()} ${state === "jailed" ? "jailed" : ""} ${isProtected ? "protected" : ""} ${extraClass}`.trim();
   bean.setAttribute("aria-hidden", "true");
   bean.innerHTML = '<i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b>';
   const accessory = document.createElement("b");
@@ -108,11 +182,19 @@ function renderBean(role, extraClass = "", state = "free") {
     bars.className = "jail-bars";
     bars.setAttribute("aria-hidden", "true");
     bars.innerHTML = "<i></i><i></i><i></i>";
-      bars.hidden = state !== "jailed";
+    bars.hidden = state !== "jailed";
     bean.append(bars);
     const stateLabel = document.createElement("span");
     stateLabel.className = "bean-state-label";
-    stateLabel.textContent = state === "jailed" ? "Jailed" : "Free";
+    if (state === "jailed") {
+      stateLabel.textContent = "Jailed";
+    } else if (isProtected) {
+      addShieldIcon(stateLabel);
+      stateLabel.append(document.createTextNode("Protected"));
+      addProtectionCountdown(stateLabel, protectedUntil);
+    } else {
+      stateLabel.textContent = "Free";
+    }
     bean.append(stateLabel);
   }
   return bean;
@@ -151,6 +233,14 @@ function renderMatch(match, myId, event = null) {
   const { map, players } = match;
   const activePlayers = players.filter((player) => player.connected !== false);
   const thieves = players.filter((player) => player.role === "Thief");
+  const jail = map.grid.flatMap((line, row) => [...line].map((cell, col) => cell === "J" ? { row, col } : null)).find(Boolean);
+  const ownPlayer = players.find((player) => player.id === myPlayerId && player.connected !== false);
+  const ownPosition = ownPlayer?.position || ownPlayer?.spawn;
+  const canOpenJail = Boolean(ownPlayer && !match.gameOver && !match.rescue && ownPlayer.role === "Thief" &&
+    ownPlayer.state === "free" && ownPosition && jail && ownPosition.row === jail.row && ownPosition.col === jail.col &&
+    thieves.some((player) => player.state === "jailed"));
+  openJailButton.hidden = !canOpenJail;
+  renderRescue(match.rescue);
   policeScore.textContent = String(thieves.filter((player) => player.state === "jailed").length);
   thiefScore.textContent = String(thieves.filter((player) => player.state !== "jailed").length);
   mapTitle.textContent = map.name;
@@ -182,12 +272,12 @@ function renderMatch(match, myId, event = null) {
     tile.setAttribute("role", "gridcell");
     const label = kind === "#" ? "Wall" : kind === "B" ? "Bush" : kind === "J" ? "Jail" : "Open path";
     tile.setAttribute("aria-label", onTile.length
-      ? `${onTile.map((player) => `${player.name}, ${player.role}${player.role === "Thief" ? `, ${player.state === "jailed" ? "Jailed" : "Free"}` : ""}`).join(" and ")}, row ${rowIndex + 1}, column ${colIndex + 1}`
+      ? `${onTile.map((player) => `${player.name}, ${player.role}${player.role === "Thief" ? `, ${player.state === "jailed" ? "Jailed" : player.protectedUntil > Date.now() ? "Protected" : "Free"}` : ""}`).join(" and ")}, row ${rowIndex + 1}, column ${colIndex + 1}`
       : `${label}, row ${rowIndex + 1}, column ${colIndex + 1}`);
     if (onTile.length) {
       const beans = document.createElement("span");
       beans.className = "tile-beans";
-      onTile.forEach((player) => beans.append(renderBean(player.role, event?.playerId === player.id ? "hop" : "", player.state)));
+      onTile.forEach((player) => beans.append(renderBean(player.role, event?.playerId === player.id ? "hop" : "", player.state, player.protectedUntil)));
       tile.append(beans);
     } else if (kind === "J") {
       const jailLabel = document.createElement("span");
@@ -204,8 +294,9 @@ function renderMatch(match, myId, event = null) {
   activePlayers.forEach((player) => {
     const row = document.createElement("li");
     row.className = `match-player ${player.role.toLowerCase()}`;
-    const bean = renderBean(player.role, "", player.state);
-    bean.className = `avatar ${player.role.toLowerCase()} ${player.state === "jailed" ? "jailed" : ""}`.trim();
+    const bean = renderBean(player.role, "", player.state, player.protectedUntil);
+    const protectedNow = player.role === "Thief" && player.state === "free" && player.protectedUntil > Date.now();
+    bean.className = `avatar ${player.role.toLowerCase()} ${player.state === "jailed" ? "jailed" : ""} ${protectedNow ? "protected" : ""}`.trim();
     const label = document.createElement("span");
     label.className = "match-player-name";
     label.textContent = player.name;
@@ -218,17 +309,20 @@ function renderMatch(match, myId, event = null) {
     row.append(bean, label, role);
     if (player.role === "Thief") {
       const state = document.createElement("span");
-      state.className = `player-state ${player.state === "jailed" ? "jailed" : "free"}`;
+      state.className = `player-state ${player.state === "jailed" ? "jailed" : protectedNow ? "protected" : "free"}`;
       if (player.state === "jailed") {
         const bars = document.createElement("span");
         bars.className = "cage-icon";
         bars.setAttribute("aria-hidden", "true");
         bars.innerHTML = "<i></i><i></i><i></i>";
         state.append(bars);
+      } else if (protectedNow) {
+        addShieldIcon(state);
       }
       const stateText = document.createElement("span");
-      stateText.textContent = player.state === "jailed" ? "Jailed" : "Free";
+      stateText.textContent = player.state === "jailed" ? "Jailed" : protectedNow ? "Protected" : "Free";
       state.append(stateText);
+      if (protectedNow) addProtectionCountdown(state, player.protectedUntil);
       row.append(state);
     }
     row.append(spawn);
@@ -326,6 +420,10 @@ socket.on("lobby", (room) => {
   gameCard.hidden = false;
   gameHeading.hidden = false;
   gameOverPanel.hidden = true;
+  if (!room.started) {
+    openJailButton.hidden = true;
+    renderRescue(null);
+  }
   gameScreen.setAttribute("aria-labelledby", "game-title");
   mapChoiceWrap.hidden = !isHost;
   roomCode.textContent = room.code;
@@ -395,6 +493,21 @@ function handleMatchUpdate({ match, event, hostId } = {}) {
   queueTagAnnouncement(event.tags);
   if (event.type === "disconnect") gameEvents.textContent = `${event.name} disconnected.`;
   if (event.type === "reconnect") gameEvents.textContent = `${event.name} reconnected.`;
+  if (event.type === "rescue-start") gameEvents.textContent = `${event.playerName} is opening the jail.`;
+  if (event.type === "rescue-cancelled") gameEvents.textContent = `${event.playerName}'s rescue was cancelled.`;
+  if (event.cancelledRescue) gameEvents.textContent = `${event.cancelledRescue}'s rescue was cancelled.`;
+  if (event.type === "rescue-complete") {
+    const names = event.released.map((player) => player.name);
+    const last = names.pop();
+    const list = names.length ? `${names.join(", ")} and ${last}` : last;
+    gameEvents.textContent = `Jail opened! ${event.rescuerName} freed ${list}. They are protected for 3 seconds.`;
+  }
+  if (event.type === "protection-ended") {
+    const names = [...event.names];
+    const last = names.pop();
+    const list = names.length ? `${names.join(", ")} and ${last}` : last;
+    gameEvents.textContent = `Protection ended for ${list}.`;
+  }
   if (event.type === "move" && Date.now() - lastMoveAnnouncementAt >= 2200) {
     lastMoveAnnouncementAt = Date.now();
     gameEvents.textContent = `${event.name} moved.`;

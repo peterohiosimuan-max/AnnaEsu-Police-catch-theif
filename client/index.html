@@ -52,6 +52,8 @@
       <div class="game-card" id="game-card">
         <div class="game-topline"><div class="timer-slot"><span class="micro-label">TIME</span><strong>02:00</strong></div><div class="score-strip" aria-label="Scoreboard"><span class="score-police"><b aria-hidden="true">●</b> Police · jailed <strong id="police-score">0</strong></span><span class="score-thief"><b aria-hidden="true">◆</b> Thieves · free <strong id="thief-score">0</strong></span></div></div>
         <div class="get-ready" id="get-ready" hidden><strong id="get-ready-number" aria-hidden="true">3</strong><span>Police are getting ready — thieves can move!</span></div>
+        <button class="game-button button-yellow open-jail-button" id="open-jail" type="button" hidden>Open jail</button>
+        <div class="rescue-widget" id="rescue-widget" hidden><strong id="rescue-title">Opening the jail</strong><progress id="rescue-progress" max="2000" value="0" aria-label="Jail rescue progress"></progress><p id="rescue-countdown" role="status" aria-live="polite" aria-atomic="true"></p></div>
         <p class="sr-only" id="countdown-sr" role="status" aria-live="polite" aria-atomic="true"></p>
         <p class="round-announcement" id="round-announcement" aria-hidden="true" hidden></p>
         <p class="sr-only" id="round-announcement-sr" role="status" aria-live="polite" aria-atomic="true"></p>

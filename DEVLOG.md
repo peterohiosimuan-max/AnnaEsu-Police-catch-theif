@@ -207,3 +207,11 @@ play as police or thieves. Built with AI agents.
   free Thief onto Police). Confirm both windows show Jailed, the bars icon,
   updated counts and the result; verify the host can return to the lobby.
 - Commit:
+
+## Session 10 - 10/12/2026
+- Goal: Add a server-timed jail rescue and temporary protection
+- Prompt (short version): let a free Thief hold the jail for a 2-second rescue, release all jailed Thieves, and protect them for 3 seconds
+- AI result: the server validates rescue requests and position for the full countdown, cancels rescues when the rescuer leaves jail or is tagged, releases jailed players to nearby tiles, and prevents Police tags while released Thieves are protected. The board and player cards show a shield, Protected label and countdown; live announcements report rescue and protection events.
+- What I had to change or research: rescue and protection deadlines use server timers and are included in the shared match state. A protected Thief remains free for the Police win check.
+- Test: syntax and diff checks passed; direct rule checks cover request eligibility, rescue cancellation, release positions, protection and tagging after protection ends. To test with three side-by-side windows, run `npm start`, create a room in window 1 and join from windows 2 and 3. Start with three players (one Police and two Thieves). Have a Thief stand on jail and press Open jail; check the shared 2-second countdown, then test cancellation by stepping off jail or having Police tag the rescuer. For success, jail the other Thief, return a free Thief to jail and hold the rescue through completion. Confirm every jailed Thief is released next to jail, sees Protected with a shield and countdown, cannot be tagged during protection, and can be tagged after it ends.
+- Commit:
