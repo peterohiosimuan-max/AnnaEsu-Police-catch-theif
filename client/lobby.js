@@ -43,7 +43,10 @@ const gameHeading = document.querySelector("#game-heading");
 const gameOverPanel = document.querySelector("#game-over-panel");
 const gameOverTitle = document.querySelector("#game-over-title");
 const gameOverSummary = document.querySelector("#game-over-summary");
+const gameOverStats = document.querySelector("#game-over-stats");
 const gameOverAnnouncement = document.querySelector("#game-over-announcement");
+const roomNotice = document.querySelector("#room-notice");
+const roomNoticeSr = document.querySelector("#room-notice-sr");
 const backToLobbyButton = document.querySelector("#back-to-lobby");
 const gameOverWaiting = document.querySelector("#game-over-waiting");
 const createButton = createForm.querySelector('button[type="submit"]');
@@ -56,12 +59,48 @@ let countdownLastValue = null;
 let renderedRoundStart = null;
 let lastMoveAnnouncementAt = 0;
 let isHost = false;
+let currentHostId = null;
 let pendingTagNames = [];
 let tagAnnouncementTimer = null;
 let rescueTimer = null;
 let rescueKey = null;
 let rescueLastSecond = null;
 let roundTimerInterval = null;
+let noticeQueue = [];
+let noticeTimer = null;
+
+function showRoomNotice(message) {
+  if (!message) return;
+  noticeQueue.push(message);
+  if (noticeTimer) return;
+  const displayNext = () => {
+    const next = noticeQueue.shift();
+    if (!next) {
+      roomNotice.hidden = true;
+      roomNotice.textContent = "";
+      noticeTimer = null;
+      return;
+    }
+    roomNotice.textContent = next;
+    roomNotice.hidden = false;
+    roomNoticeSr.textContent = next;
+    noticeTimer = window.setTimeout(displayNext, 6000);
+  };
+  displayNext();
+}
+
+function renderHostChange({ oldHost, newHost, newHostId } = {}) {
+  if (!newHostId) return;
+  currentHostId = newHostId;
+  isHost = newHostId === myPlayerId;
+  backToLobbyButton.hidden = !isHost;
+  gameOverWaiting.hidden = isHost;
+  const message = isHost
+    ? `${oldHost} left. ${newHost} is now the host. You are now the host.`
+    : `${oldHost} left. ${newHost} is now the host.`;
+  showRoomNotice(message);
+  if (currentMatch) renderMatch(currentMatch, myPlayerId);
+}
 
 function updateFormButtons() {
   createName.value = playerName.value;
@@ -319,6 +358,12 @@ function renderMatch(match, myId, event = null) {
     const role = document.createElement("strong");
     role.className = `role-chip ${player.role.toLowerCase()}`;
     role.textContent = player.role;
+    if (player.id === currentHostId) {
+      const host = document.createElement("small");
+      host.className = "host-tag";
+      host.textContent = "HOST";
+      row.append(host);
+    }
     const spawn = document.createElement("small");
     const position = player.position || player.spawn;
     spawn.textContent = `Position ${position.row + 1}, ${position.col + 1}`;
@@ -358,6 +403,14 @@ function renderMatch(match, myId, event = null) {
     countdownSr.textContent = "";
     gameOverTitle.textContent = `${gameOver.winner} win!`;
     gameOverSummary.textContent = gameOver.reason;
+    const caught = match.caughtPlayers || [];
+    const caughtNames = caught.length ? [...new Set(caught.map((player) => player.name))].join(", ") : "nobody";
+    const freeThieves = players.filter((player) => player.role === "Thief" && player.state === "free").length;
+    const elapsedSeconds = Math.max(0, Math.floor(((match.roundEndedAt || Date.now()) - match.roundStartedAt) / 1000));
+    const elapsed = elapsedSeconds >= 60
+      ? `${Math.floor(elapsedSeconds / 60)}m ${elapsedSeconds % 60}s`
+      : `${elapsedSeconds}s`;
+    gameOverStats.textContent = `Caught: ${caughtNames}. Thieves who stayed free: ${freeThieves}. Round lasted: ${elapsed}.`;
     gameOverAnnouncement.textContent = `Game over. ${gameOver.winner} win. ${gameOver.reason}`;
     backToLobbyButton.hidden = !isHost;
     gameOverWaiting.hidden = isHost;
@@ -432,6 +485,8 @@ function queueTagAnnouncement(tags) {
 }
 
 socket.on("lobby", (room) => {
+  myPlayerId = room.me;
+  currentHostId = room.hostId;
   isHost = room.hostId === room.me;
   homeScreen.hidden = true;
   lobbyScreen.hidden = room.started;
@@ -510,8 +565,11 @@ socket.on("lobby", (room) => {
   if (room.started) renderMatch(room.match, room.me);
 });
 
+socket.on("hostChanged", renderHostChange);
+
 function handleMatchUpdate({ match, event, hostId } = {}) {
   if (hostId !== undefined) {
+    currentHostId = hostId;
     isHost = hostId === myPlayerId;
     backToLobbyButton.hidden = !isHost;
     gameOverWaiting.hidden = isHost;
@@ -519,9 +577,9 @@ function handleMatchUpdate({ match, event, hostId } = {}) {
   renderMatch(match, myPlayerId, event);
   if (!event) return;
   queueTagAnnouncement(event.tags);
-  if (event.type === "disconnect") gameEvents.textContent = `${event.name} disconnected. They have 20 seconds to rejoin with the same room code and name.${event.newHost ? ` ${event.newHost} is the new host.` : ""}`;
-  if (event.type === "disconnect-expired") gameEvents.textContent = `${event.name}'s reconnect time expired; they left the round.`;
-  if (event.type === "reconnect") gameEvents.textContent = `${event.name} reconnected.`;
+  if (event.type === "disconnect") showRoomNotice(`${event.name} disconnected; they have 20 seconds to rejoin with the same room code and name.`);
+  if (event.type === "disconnect-expired") showRoomNotice(`${event.name} left the game.`);
+  if (event.type === "reconnect") showRoomNotice(`${event.name} rejoined.`);
   if (event.type === "rescue-start") gameEvents.textContent = `${event.playerName} is opening the jail.`;
   if (event.type === "rescue-cancelled") gameEvents.textContent = `${event.playerName}'s rescue was cancelled.`;
   if (event.cancelledRescue) gameEvents.textContent = `${event.cancelledRescue}'s rescue was cancelled.`;

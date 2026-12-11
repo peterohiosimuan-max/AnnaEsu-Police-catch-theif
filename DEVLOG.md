@@ -94,8 +94,11 @@ Multiplayer Police Catch Thief, a Nigerian childhood game, with a shared map, a 
 - Goal: Add the 120-second round timer, disconnect grace and team win rules; clean lobby reset and game-over announcement.
 - Prompt (short version): Add server timer, thief win, 20-second same-name reconnect, team wins on departures, host handoff, clean reset, fix duplicate reason and update the devlog/presentation notes.
 - What I built: Server-owned deadline and win result; client countdown; 20-second bean retention and same-name/code reconnect; expiry and host notifications; timer/rescue/protection/disconnect reset; one visible game-over reason with a screen-reader-only announcement.
-- What I could NOT verify: Three-window browser play, real disconnect/reconnect timing, host handoff and the 120-second end were not run during this session.
-- My test result:
+- What I could NOT verify: The requested visible notices, their live-region announcements, HOST badge/button refresh and round-summary values have not been tested after this fix.
+- My test result: Thieves win by timer worked (reason shown once; Back to lobby worked). Host leaving worked technically (another player became host) but no message told the other players. Found by testing with three windows; fix requested. Not yet tested: visible host/disconnect/rejoin/expiry notices, screen-reader announcements, badge/button transfer across lobby/game/game over, and round-summary accuracy.
+- Bug found: When the host disconnected, the next player became host but the rest of the room was not told.
+- Cause: The server changed `hostId` and included it with a generic match update; it did not send a `hostChanged` event. The client used the host ID to reveal host-only controls but put disconnect text only in the visually hidden live region. The match disconnect path also skipped the lobby refresh, leaving its HOST badge stale.
+- Fix: Broadcast `hostChanged` with both host names and the new host ID, refresh lobby state, and show host/disconnect/rejoin/expiry messages in a six-second visible banner that is also a live region. Add caught players, free-thief count and elapsed time to the game-over summary.
 - Commit: `91fe805 Add timer and disconnect rules`
 
 ## Problems and fixes

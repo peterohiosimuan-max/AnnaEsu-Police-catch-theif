@@ -66,6 +66,15 @@ function clearDisconnectTimers(room) {
   room.disconnectTimers.clear();
 }
 
+function finishRound(room, result, endedAt = Date.now()) {
+  room.roundRunning = false;
+  clearTimeout(room.roundTimer);
+  room.roundTimer = null;
+  clearDisconnectTimers(room);
+  room.match.gameOver = result;
+  room.match.roundEndedAt = endedAt;
+}
+
 function scheduleProtectionEnd(room, protectionUntil) {
   const timer = setTimeout(() => {
     room.protectionTimers.delete(timer);
@@ -100,7 +109,9 @@ function leaveRoom(socket) {
   const room = rooms.get(code);
   socket.data.roomCode = null;
   if (!room) return;
+  const roomPlayer = room.players.get(socket.id);
   const matchPlayer = room.match?.players.find((player) => player.id === socket.id);
+  const oldHostName = roomPlayer?.name || matchPlayer?.name || "A player";
   if (matchPlayer) matchPlayer.connected = false;
   room.players.delete(socket.id);
   if (room.players.size === 0 && !room.match) {
@@ -109,6 +120,10 @@ function leaveRoom(socket) {
   }
   const wasHost = room.hostId === socket.id;
   if (wasHost) room.hostId = room.players.keys().next().value;
+  const newHost = room.hostId ? room.players.get(room.hostId) : null;
+  if (wasHost && newHost) {
+    io.to(code).emit("hostChanged", { oldHost: oldHostName, newHost: newHost.name, newHostId: newHost.id });
+  }
   if (room.match) {
     const cancelledRescue = matchPlayer && room.match.rescue?.playerId === matchPlayer.id ? cancelRoomRescue(room) : null;
     const expiresAt = Date.now() + 20000;
@@ -129,12 +144,8 @@ function leaveRoom(socket) {
             ? { winner: "Thieves", reason: "All Police players left the game." }
             : policeWinResult(currentRoom.match) || thievesWinResult(currentRoom.match);
         if (gameOver) {
-          currentRoom.roundRunning = false;
-          currentRoom.match.gameOver = gameOver;
-          clearTimeout(currentRoom.roundTimer);
-          currentRoom.roundTimer = null;
-          clearDisconnectTimers(currentRoom);
-          io.to(code).emit("gameOver", { winner: gameOver.winner, reason: gameOver.reason, match: currentRoom.match, event: { type: "player-expired", name: expired.name, gameOver }, hostId: currentRoom.hostId });
+          finishRound(currentRoom, gameOver);
+          io.to(code).emit("gameOver", { winner: gameOver.winner, reason: gameOver.reason, match: currentRoom.match, event: { type: "disconnect-expired", name: expired.name, gameOver }, hostId: currentRoom.hostId });
         } else {
           sendMatchUpdate(currentRoom, { type: "disconnect-expired", name: expired.name });
         }
@@ -142,7 +153,8 @@ function leaveRoom(socket) {
       }, 20000);
       room.disconnectTimers.set(matchPlayer.id, expiry);
     }
-    sendMatchUpdate(room, { type: "disconnect", name: matchPlayer?.name || "A player", expiresAt, newHost: wasHost && room.hostId ? room.players.get(room.hostId)?.name : null, cancelledRescue: cancelledRescue?.playerName || null });
+    sendMatchUpdate(room, { type: "disconnect", name: oldHostName, expiresAt, cancelledRescue: cancelledRescue?.playerName || null });
+    sendLobby(code);
     return;
   }
   sendLobby(code);
@@ -215,6 +227,7 @@ io.on("connection", (socket) => {
     const now = Date.now();
     room.match.roundStartedAt = now;
     room.match.roundEndsAt = now + 120000;
+    room.match.caughtPlayers = [];
     room.match.policeFrozenUntil = now + 3000;
     room.started = true;
     room.roundRunning = true;
@@ -225,10 +238,7 @@ io.on("connection", (socket) => {
         ? { winner: "Thieves", reason: "Time ran out with at least one thief still free." }
         : policeWinResult(room.match);
       if (!result) return;
-      room.roundRunning = false;
-      room.match.gameOver = result;
-      room.roundTimer = null;
-      clearDisconnectTimers(room);
+      finishRound(room, result);
       io.to(code).emit("gameOver", { ...result, match: room.match, event: { type: "gameOver", gameOver: result }, hostId: room.hostId });
     }, 120000);
     reply({ match: room.match });
@@ -284,15 +294,14 @@ io.on("connection", (socket) => {
     player.lastRequestAt = now;
     player.position = { row: nextRow, col: nextCol };
     const tags = tagPlayersOnSameTile(room.match, now);
+    tags.forEach((tag) => {
+      if (!room.match.caughtPlayers.some((caught) => caught.id === tag.id)) room.match.caughtPlayers.push(tag);
+    });
     let cancelledRescue = null;
     if (room.match.rescue && !rescueIsValid(room.match)) cancelledRescue = cancelRoomRescue(room);
     const gameOver = policeWinResult(room.match);
     if (gameOver) {
-      room.roundRunning = false;
-      clearTimeout(room.roundTimer);
-      room.roundTimer = null;
-      clearDisconnectTimers(room);
-      room.match.gameOver = gameOver;
+      finishRound(room, gameOver, now);
     }
     reply({ accepted: true });
     const event = {

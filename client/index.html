@@ -16,6 +16,8 @@
       <a class="wordmark" href="#home" aria-label="Jellybean Yard home"><span class="brand-mark" aria-hidden="true">✦</span> JELLYBEAN YARD</a>
       <span class="round-pill"><span class="live-dot" aria-hidden="true"></span> PARTY PLAYGROUND</span>
     </header>
+    <p class="room-notice" id="room-notice" aria-hidden="true" hidden></p>
+    <p class="sr-only" id="room-notice-sr" role="status" aria-live="polite" aria-atomic="true"></p>
 
     <section class="screen home-screen" id="home-screen" aria-labelledby="page-title">
       <div class="hero-card">
@@ -63,7 +65,7 @@
         <ul class="match-players" id="match-players" aria-label="Players, roles and current positions"></ul>
       </div>
       <div class="game-over-panel" id="game-over-panel" hidden>
-        <p class="eyebrow">Round complete</p><h2 id="game-over-title">Police win!</h2><p id="game-over-summary"></p>
+        <p class="eyebrow">Round complete</p><h2 id="game-over-title">Police win!</h2><p id="game-over-summary"></p><p id="game-over-stats"></p>
         <p class="sr-only" id="game-over-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
         <button class="game-button button-yellow" id="back-to-lobby" type="button" hidden>Back to lobby</button>
         <p class="game-over-waiting" id="game-over-waiting" hidden>Waiting for the host to return everyone to the lobby.</p>
