@@ -99,7 +99,7 @@ Multiplayer Police Catch Thief, a Nigerian childhood game, with a shared map, a 
 - Bug found: When the host disconnected, the next player became host but the rest of the room was not told.
 - Cause: The server changed `hostId` and included it with a generic match update; it did not send a `hostChanged` event. The client used the host ID to reveal host-only controls but put disconnect text only in the visually hidden live region. The match disconnect path also skipped the lobby refresh, leaving its HOST badge stale.
 - Fix: Broadcast `hostChanged` with both host names and the new host ID, refresh lobby state, and show host/disconnect/rejoin/expiry messages in a six-second visible banner that is also a live region. Add caught players, free-thief count and elapsed time to the game-over summary.
-- Commit: `91fe805 Add timer and disconnect rules`
+- Commit: `91fe805 Add timer and disconnect rules`; `6c05420 Announce host changes and round summary`
 
 ## Problems and fixes
 
