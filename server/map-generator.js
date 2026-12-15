@@ -117,7 +117,10 @@ function makeMatch(players, requestedMap = "random") {
       position: { ...assignedSpawns.get(player.id) },
       connected: true,
       lastSequence: 0,
-      lastRequestAt: 0
+      lastRequestAt: 0,
+      sprintAvailableAt: 0,
+      nextEmoteAt: 0,
+      emote: null
     }));
 
     return {

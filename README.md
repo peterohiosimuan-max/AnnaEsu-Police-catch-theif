@@ -6,9 +6,11 @@ Jellybean Yard is a browser-based multiplayer version of Police Catch Thief, a N
 
 1. Enter a player name and create a room. Share the room code with 1–5 other players, who can join using that code.
 2. The host starts the game and chooses a map (or Random).
-3. Move with the arrow keys or W, A, S, D. On touch screens, use the on-screen arrows.
-4. Police tag thieves by moving onto their tile. A free thief can hold at the jail for two seconds to release jailed teammates; released thieves have three seconds of protection.
-5. The round lasts two minutes. Police win if every thief is jailed; otherwise the thieves win when time runs out.
+3. Move with the arrow keys or W, A, S, D. On touch screens, hold an on-screen arrow to keep moving.
+4. Use Sprint to dash up to two tiles in your last movement direction; it recharges after eight seconds. Tap a quick-chat emote to send it to the room (emotes have a short rate limit).
+5. Thieves standing in bushes are hidden from Police more than two tiles away; teammates and nearby Police can still see them.
+6. Police tag thieves by moving onto their tile. A free thief can hold at the jail for two seconds to release jailed teammates; released thieves have three seconds of protection.
+7. The round lasts two minutes. Police win if every thief is jailed; otherwise the thieves win when time runs out.
 
 ## Run locally
 

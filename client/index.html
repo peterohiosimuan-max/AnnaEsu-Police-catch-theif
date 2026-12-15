@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#762be0">
   <title>Police Catch Thief — Jellybean Yard</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -25,7 +25,7 @@
         <div class="hero-art" aria-hidden="true"><span class="hero-star star-a">✦</span><span class="hero-star star-b">✹</span><div class="bean bean-cyan"><i></i><i></i><b class="bean-arm arm-left"></b><b class="bean-arm arm-right"></b><b class="bean-foot foot-left"></b><b class="bean-foot foot-right"></b></div></div>
       </div>
       <div class="home-card">
-        <div class="home-name"><label for="player-name">Your name</label><input id="player-name" maxlength="20" autocomplete="nickname" placeholder="What should we call you?" aria-describedby="name-help"><small id="name-help">Up to 20 characters</small></div>
+        <div class="home-name"><label for="player-name">Your name</label><input id="player-name" maxlength="12" autocomplete="nickname" placeholder="What should we call you?" aria-describedby="name-help"><small id="name-help">Up to 12 characters</small></div>
         <div class="action-grid">
           <form id="create-form" class="action-card create-card"><span class="action-icon" aria-hidden="true">✦</span><h2>Create a room</h2><p>Start a party and invite your friends.</p><input id="create-name" type="hidden"><button class="game-button button-pink" type="submit" disabled>Create room <span aria-hidden="true">→</span></button></form>
           <form id="join-form" class="action-card join-card"><span class="action-icon" aria-hidden="true">⌁</span><h2>Join a room</h2><p>Got a code? Hop into the game.</p><input id="join-name" type="hidden"><label for="join-code">Room code</label><input id="join-code" maxlength="5" autocomplete="off" placeholder="E.G. A7K2Q" aria-label="Room code"><button class="game-button button-cyan" type="submit" disabled>Join room <span aria-hidden="true">→</span></button></form>
@@ -62,6 +62,7 @@
         <p class="sr-only" id="game-events" role="status" aria-live="polite" aria-atomic="true"></p>
         <div class="board-frame" id="board-frame" aria-label="Match map"></div>
         <div class="touch-controls" aria-label="Move your bean"><button type="button" data-direction="up" aria-label="Move up">↑</button><div><button type="button" data-direction="left" aria-label="Move left">←</button><button type="button" data-direction="down" aria-label="Move down">↓</button><button type="button" data-direction="right" aria-label="Move right">→</button></div></div>
+        <div class="party-controls" aria-label="Party actions"><button class="game-button button-yellow" id="sprint-button" type="button" aria-label="Sprint two tiles in your last movement direction; eight second cooldown">Sprint <span id="sprint-cooldown">Ready</span></button><div class="emote-controls" aria-label="Quick chat"><button type="button" data-emote="Help!">Help!</button><button type="button" data-emote="Over here!">Over here!</button><button type="button" data-emote="Run!">Run!</button><button type="button" data-emote="Haha!">Haha!</button></div></div>
         <ul class="match-players" id="match-players" aria-label="Players, roles and current positions"></ul>
       </div>
       <div class="game-over-panel" id="game-over-panel" hidden>

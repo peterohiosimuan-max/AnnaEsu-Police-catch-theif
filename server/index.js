@@ -167,7 +167,7 @@ function leaveRoom(socket) {
 io.on("connection", (socket) => {
   socket.on("create-room", (rawName, reply = () => {}) => {
     if (socket.data.roomCode) return reply({ error: "Leave your current room first." });
-    const name = String(rawName || "").trim().slice(0, 20);
+    const name = String(rawName || "").trim().slice(0, 12);
     if (!name) return reply({ error: "Enter your name." });
     const code = makeCode();
     const room = { code, hostId: socket.id, players: new Map([[socket.id, { id: socket.id, name }]]), started: false, roundRunning: false, match: null, rescueTimer: null, roundTimer: null, disconnectTimers: new Map(), protectionTimers: new Set() };
@@ -181,7 +181,7 @@ io.on("connection", (socket) => {
   socket.on("join-room", ({ code: rawCode, name: rawName } = {}, reply = () => {}) => {
     if (socket.data.roomCode) return reply({ error: "Leave your current room first." });
     const code = String(rawCode || "").trim().toUpperCase();
-    const name = String(rawName || "").trim().slice(0, 20);
+    const name = String(rawName || "").trim().slice(0, 12);
     const room = rooms.get(code);
     if (!name) return reply({ error: "Enter your name." });
     if (!room) return reply({ error: "Room not found. Check the code." });
@@ -287,20 +287,28 @@ io.on("connection", (socket) => {
     }
     if (now - player.lastRequestAt < 150) return reply({ accepted: false, reason: "rate" });
 
-    const { row, col } = player.position;
-    const nextRow = row + step[0];
-    const nextCol = col + step[1];
     const grid = room.match.map.grid;
-    if (nextRow < 0 || nextCol < 0 || nextRow >= grid.length || nextCol >= grid[nextRow].length || grid[nextRow][nextCol] === "#") {
+    const sprint = request.sprint === true;
+    if (sprint && now < player.sprintAvailableAt) return reply({ accepted: false, reason: "cooldown", sprintAvailableAt: player.sprintAvailableAt });
+    const origin = { ...player.position };
+    const tags = [];
+    for (let count = 0; count < (sprint ? 2 : 1); count += 1) {
+      const nextRow = player.position.row + step[0];
+      const nextCol = player.position.col + step[1];
+      if (nextRow < 0 || nextCol < 0 || nextRow >= grid.length || nextCol >= grid[nextRow].length || grid[nextRow][nextCol] === "#") break;
+      player.position = { row: nextRow, col: nextCol };
+      tagPlayersOnSameTile(room.match, now).forEach((tag) => {
+        if (!room.match.caughtPlayers.some((caught) => caught.id === tag.id)) room.match.caughtPlayers.push(tag);
+        if (!tags.some((caught) => caught.id === tag.id)) tags.push(tag);
+      });
+      if (policeWinResult(room.match)) break;
+    }
+    if (player.position.row === origin.row && player.position.col === origin.col) {
       player.lastRequestAt = now;
       return reply({ accepted: false, reason: "blocked" });
     }
     player.lastRequestAt = now;
-    player.position = { row: nextRow, col: nextCol };
-    const tags = tagPlayersOnSameTile(room.match, now);
-    tags.forEach((tag) => {
-      if (!room.match.caughtPlayers.some((caught) => caught.id === tag.id)) room.match.caughtPlayers.push(tag);
-    });
+    if (sprint) player.sprintAvailableAt = now + 8000;
     let cancelledRescue = null;
     if (room.match.rescue && !rescueIsValid(room.match)) cancelledRescue = cancelRoomRescue(room);
     const gameOver = policeWinResult(room.match);
@@ -309,7 +317,7 @@ io.on("connection", (socket) => {
     }
     reply({ accepted: true });
     const event = {
-      type: gameOver ? "gameOver" : tags.length ? "tag" : "move",
+      type: gameOver ? "gameOver" : tags.length ? "tag" : sprint ? "sprint" : "move",
       playerId: player.id,
       name: player.name,
       tags,
@@ -321,6 +329,20 @@ io.on("connection", (socket) => {
     } else {
       sendMatchUpdate(room, event);
     }
+  });
+
+  socket.on("quick-emote", (rawEmote, reply = () => {}) => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    const player = room?.match?.players.find((entry) => entry.id === socket.id && entry.connected);
+    const allowed = ["Help!", "Over here!", "Run!", "Haha!"];
+    const now = Date.now();
+    if (!player || !room?.roundRunning || !allowed.includes(rawEmote)) return reply({ error: "Emote unavailable." });
+    if (now < player.nextEmoteAt) return reply({ error: "Wait a moment before sending another emote." });
+    player.nextEmoteAt = now + 2000;
+    player.emote = { text: rawEmote, until: now + 2500 };
+    reply({ accepted: true });
+    sendMatchUpdate(room, { type: "emote", playerId: player.id, text: rawEmote, until: now + 2500 });
   });
 
   socket.on("open-jail", (reply = () => {}) => {

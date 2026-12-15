@@ -49,6 +49,8 @@ const roomNotice = document.querySelector("#room-notice");
 const roomNoticeSr = document.querySelector("#room-notice-sr");
 const backToLobbyButton = document.querySelector("#back-to-lobby");
 const gameOverWaiting = document.querySelector("#game-over-waiting");
+const sprintButton = document.querySelector("#sprint-button");
+const sprintCooldown = document.querySelector("#sprint-cooldown");
 const createButton = createForm.querySelector('button[type="submit"]');
 const joinButton = joinForm.querySelector('button[type="submit"]');
 let currentMatch = null;
@@ -68,6 +70,12 @@ let rescueLastSecond = null;
 let roundTimerInterval = null;
 let noticeQueue = [];
 let noticeTimer = null;
+let sprintTimer = null;
+let sprintPending = false;
+let previousPositions = new Map();
+let activeDirection = null;
+let heldMoveTimer = null;
+let lastMoveDirection = "right";
 
 function showRoomNotice(message) {
   if (!message) return;
@@ -234,7 +242,7 @@ function renderBean(role, extraClass = "", state = "free", protectedUntil = null
       stateLabel.append(document.createTextNode("Protected"));
       addProtectionCountdown(stateLabel, protectedUntil);
     } else {
-      stateLabel.textContent = "Free";
+      stateLabel.hidden = true;
     }
     bean.append(stateLabel);
   }
@@ -283,6 +291,8 @@ function startRoundTimer(endsAt) {
 
 function renderMatch(match, myId, event = null) {
   if (!match) return;
+  const priorPositions = previousPositions;
+  previousPositions = new Map(match.players.map((player) => [player.id, { ...(player.position || player.spawn) }]));
   currentMatch = match;
   if (myId) myPlayerId = myId;
   const { map, players } = match;
@@ -308,8 +318,14 @@ function renderMatch(match, myId, event = null) {
   boardFrame.style.setProperty("--map-jail", map.theme.jail);
 
   const occupants = new Map();
+  const stealthedPlayers = new Set();
+  const observer = players.find((player) => player.id === myPlayerId);
   activePlayers.forEach((player) => {
     const point = player.position || player.spawn;
+    if (observer?.role === "Police" && player.role === "Thief" && player.state !== "jailed" && map.grid[point.row]?.[point.col] === "B") {
+      const observerPosition = observer.position || observer.spawn;
+      if (Math.abs(observerPosition.row - point.row) + Math.abs(observerPosition.col - point.col) > 2) stealthedPlayers.add(player.id);
+    }
     const key = `${point.row},${point.col}`;
     if (!occupants.has(key)) occupants.set(key, []);
     occupants.get(key).push(player);
@@ -327,12 +343,43 @@ function renderMatch(match, myId, event = null) {
     tile.setAttribute("role", "gridcell");
     const label = kind === "#" ? "Wall" : kind === "B" ? "Bush" : kind === "J" ? "Jail" : "Open path";
     tile.setAttribute("aria-label", onTile.length
-      ? `${onTile.map((player) => `${player.name}, ${player.role}${player.role === "Thief" ? `, ${player.state === "jailed" ? "Jailed" : player.protectedUntil > Date.now() ? "Protected" : "Free"}` : ""}`).join(" and ")}, row ${rowIndex + 1}, column ${colIndex + 1}`
+      ? `${onTile.filter((player) => !stealthedPlayers.has(player.id)).map((player) => `${player.name}, ${player.role}${player.role === "Thief" && player.state === "jailed" ? ", Jailed" : ""}`).join(" and ") || "Quiet bush"}, row ${rowIndex + 1}, column ${colIndex + 1}`
       : `${label}, row ${rowIndex + 1}, column ${colIndex + 1}`);
     if (onTile.length) {
       const beans = document.createElement("span");
-      beans.className = "tile-beans";
-      onTile.forEach((player) => beans.append(renderBean(player.role, event?.playerId === player.id ? "hop" : "", player.state, player.protectedUntil)));
+      beans.className = `tile-beans ${onTile.length > 1 ? "multiple" : "single"}`;
+      onTile.forEach((player) => {
+        const character = document.createElement("span");
+        character.className = `map-character${stealthedPlayers.has(player.id) ? " stealthed" : ""}`;
+        const bean = renderBean(player.role, event?.playerId === player.id ? "hop" : "", player.state, player.protectedUntil);
+        character.append(bean);
+        const name = document.createElement("span");
+        name.className = "tile-player-name";
+        name.textContent = player.name;
+        name.title = player.name;
+        if (!stealthedPlayers.has(player.id)) character.append(name);
+        if (player.state === "jailed" && !stealthedPlayers.has(player.id)) {
+          const jailed = document.createElement("span");
+          jailed.className = "tile-jailed-label";
+          jailed.textContent = "JAILED";
+          character.append(jailed);
+        }
+        const emote = player.emote?.until > Date.now() ? player.emote.text : event?.playerId === player.id && event?.type === "emote" ? event.text : "";
+        if (emote) {
+          const bubble = document.createElement("span");
+          bubble.className = "emote-bubble";
+          bubble.textContent = emote;
+          bubble.setAttribute("aria-hidden", "true");
+          character.append(bubble);
+        }
+        const old = priorPositions.get(player.id);
+        const next = player.position || player.spawn;
+        if (old && (old.row !== next.row || old.col !== next.col)) {
+          character.dataset.moveX = String(old.col - next.col);
+          character.dataset.moveY = String(old.row - next.row);
+        }
+        beans.append(character);
+      });
       tile.append(beans);
     } else if (kind === "J") {
       const jailLabel = document.createElement("span");
@@ -344,6 +391,16 @@ function renderMatch(match, myId, event = null) {
     grid.append(tile);
   }));
   boardFrame.append(grid);
+  const tileWidth = grid.clientWidth / map.grid[0].length;
+  const tileHeight = grid.clientHeight / map.grid.length;
+  grid.querySelectorAll(".map-character[data-move-x]").forEach((character) => {
+    character.animate([
+      { transform: `translate(${Number(character.dataset.moveX) * tileWidth}px, ${Number(character.dataset.moveY) * tileHeight}px)` },
+      { transform: "translate(0, 0)" }
+    ], { duration: 145, easing: "ease-out" });
+    delete character.dataset.moveX;
+    delete character.dataset.moveY;
+  });
 
   matchPlayersList.replaceChildren();
   activePlayers.forEach((player) => {
@@ -391,6 +448,7 @@ function renderMatch(match, myId, event = null) {
   });
 
   const gameOver = match.gameOver;
+  if (gameOver) stopHeldMove();
   gameCard.hidden = Boolean(gameOver);
   gameHeading.hidden = Boolean(gameOver);
   gameOverPanel.hidden = !gameOver;
@@ -418,6 +476,7 @@ function renderMatch(match, myId, event = null) {
   } else {
     gameScreen.setAttribute("aria-labelledby", "game-title");
   }
+  updateSprintCooldown(ownPlayer?.sprintAvailableAt || 0);
 
   if (match.roundStartedAt !== renderedRoundStart) {
     renderedRoundStart = match.roundStartedAt;
@@ -434,13 +493,59 @@ function renderMatch(match, myId, event = null) {
   }
 }
 
-function requestMove(direction) {
+function requestMove(direction, sprint = false) {
   const player = currentMatch?.players.find((entry) => entry.id === myPlayerId && entry.connected !== false);
   if (!player || gameScreen.hidden || currentMatch.gameOver) return;
   if (player.role === "Police" && Date.now() < currentMatch.policeFrozenUntil) return;
+  if (sprint && (sprintPending || (player.sprintAvailableAt || 0) > Date.now())) return;
+  lastMoveDirection = direction;
+  if (sprint) sprintPending = true;
   moveSequence += 1;
-  socket.emit("move-request", { direction, sequence: moveSequence });
+  socket.emit("move-request", { direction, sequence: moveSequence, sprint }, (result) => {
+    if (sprint && !result?.accepted) sprintPending = false;
+  });
 }
+
+function updateSprintCooldown(availableAt) {
+  if (sprintTimer) window.clearInterval(sprintTimer);
+  const update = () => {
+    const seconds = Math.max(0, Math.ceil((availableAt - Date.now()) / 1000));
+    sprintCooldown.textContent = seconds ? `${seconds}s` : "Ready";
+    sprintButton.disabled = seconds > 0;
+    if (!seconds) {
+      sprintPending = false;
+      window.clearInterval(sprintTimer);
+      sprintTimer = null;
+    }
+  };
+  update();
+  if (availableAt > Date.now()) sprintTimer = window.setInterval(update, 250);
+}
+
+sprintButton.addEventListener("click", () => requestMove(lastMoveDirection, true));
+document.querySelectorAll("[data-emote]").forEach((button) => {
+  button.addEventListener("click", () => socket.emit("quick-emote", button.dataset.emote, (result) => {
+    if (result?.error) gameEvents.textContent = result.error;
+  }));
+});
+
+function stopHeldMove() {
+  activeDirection = null;
+  if (heldMoveTimer) window.clearInterval(heldMoveTimer);
+  heldMoveTimer = null;
+}
+document.querySelectorAll("[data-direction]").forEach((button) => {
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    stopHeldMove();
+    activeDirection = button.dataset.direction;
+    requestMove(activeDirection);
+    heldMoveTimer = window.setInterval(() => requestMove(activeDirection), 170);
+    button.setPointerCapture?.(event.pointerId);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => button.addEventListener(type, stopHeldMove));
+  button.addEventListener("click", (event) => event.preventDefault());
+});
 
 document.addEventListener("keydown", (event) => {
   if (!currentMatch || currentMatch.gameOver || gameScreen.hidden || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -456,10 +561,6 @@ document.addEventListener("keydown", (event) => {
   if (!direction) return;
   event.preventDefault();
   requestMove(direction);
-});
-
-document.querySelectorAll("[data-direction]").forEach((button) => {
-  button.addEventListener("click", () => requestMove(button.dataset.direction));
 });
 
 backToLobbyButton.addEventListener("click", () => {
@@ -495,6 +596,9 @@ socket.on("lobby", (room) => {
   gameHeading.hidden = false;
   gameOverPanel.hidden = true;
   if (!room.started) {
+    stopHeldMove();
+    previousPositions = new Map();
+    lastMoveDirection = "right";
     if (countdownTimer) window.clearInterval(countdownTimer);
     countdownTimer = null;
     countdownBanner.hidden = true;
@@ -577,6 +681,10 @@ function handleMatchUpdate({ match, event, hostId } = {}) {
   renderMatch(match, myPlayerId, event);
   if (!event) return;
   queueTagAnnouncement(event.tags);
+  if (event.type === "emote") {
+    const speaker = match?.players.find((player) => player.id === event.playerId);
+    gameEvents.textContent = `${speaker?.name || "A player"}: ${event.text}`;
+  }
   if (event.type === "disconnect") showRoomNotice(`${event.name} disconnected; they have 20 seconds to rejoin with the same room code and name.`);
   if (event.type === "disconnect-expired") showRoomNotice(`${event.name} left the game.`);
   if (event.type === "reconnect") showRoomNotice(`${event.name} rejoined.`);

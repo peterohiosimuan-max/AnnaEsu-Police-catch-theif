@@ -24,6 +24,7 @@
 - How Socket.IO rooms broadcast shared state.
 - Accessible keyboard/touch controls and screen-reader announcements.
 - Randomized maps, reachable spawns and path distance.
+- Hold-to-move touch controls, bush stealth, cooldown sprint and rate-limited quick chat.
 
 ## Slide 6 — Failures and fixes
 - Duplicate module declarations stopped a client script; ES modules fixed scope.
@@ -40,9 +41,10 @@
 - Open three browser windows; create a room and join from the other two.
 - Start and identify roles; demonstrate movement, tagging, rescue/protection and score.
 - Demonstrate a disconnect/rejoin and host handoff; let the timer finish only if time permits.
+- Show bush hiding, quick-chat emotes and the sprint cooldown during the match.
 
 ## Slide 9 — Lessons
 - Small milestones made problems easier to locate and preserve working versions.
 - Exact errors and root-cause questions produced more focused fixes.
 - Multi-window play and accessibility need deliberate manual checks.
-- Next: complete the Session 11 checks; bush hiding and deployment are out of scope for this build step.
+- Next: live-test the new mobile controls and party features alongside the existing multiplayer rules.

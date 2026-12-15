@@ -101,5 +101,50 @@ footer { display: flex; justify-content: center; align-items: center; gap: 7px; 
 @media (max-width: 390px) { .page-shell { width: calc(100% - 20px); }.round-pill { padding: 7px 8px; font-size: 8px; }.wordmark { gap: 6px; font-size: 11px; }.brand-mark { width: 30px; height: 30px; }.hero-card { min-height: 232px; padding-inline: 17px; }.hero-art { right: -10px; transform: scale(.7); opacity: .58; }.hero-copy { max-width: 94%; }.hero-copy .eyebrow { font-size: 9px; }.hero-copy h1 { font-size: 45px; }.lead { max-width: 250px; font-size: 13px; }.home-card, .lobby-card, .game-card { padding: 16px 12px; border-width: 3px; border-radius: 24px; }.room-banner { gap: 6px; }.room-banner strong { font-size: 26px; }.micro-label { font-size: 9px; }.copy-button { min-width: 94px; min-height: 46px; padding: 8px; font-size: 12px; }.player-list { gap: 8px; }.player-row, .empty-slot { min-height: 112px; padding: 11px 6px; }.score-strip { flex-direction: column; align-items: flex-end; }.timer-slot { min-width: 86px; }.board-frame { min-height: 220px; padding: 12px; background-size: 30px 30px; }.screen-heading h1 { font-size: 35px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+
+/* Room for a bean, its name and status inside every map tile. */
+.tile-beans.single { grid-template-columns: minmax(0, 1fr); }
+.map-character { position: relative; z-index: 1; display: flex; width: 100%; height: 100%; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.map-character.stealthed .map-bean, .map-character.stealthed .tile-player-name, .map-character.stealthed .tile-jailed-label { visibility: hidden; }
+.map-bean { width: min(82%, 40px); height: 66%; min-height: 12px; aspect-ratio: auto; flex: 0 1 auto; }
+.tile-player-name { display: block; width: 100%; max-width: 100%; overflow: hidden; color: var(--ink); font-size: clamp(5px, 1.15vw, 8px); font-weight: 1000; line-height: 1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.tile-jailed-label { max-width: 100%; overflow: hidden; padding: 0 2px; border: 1px solid var(--outline); border-radius: 4px; background: var(--yellow); color: var(--ink); font-size: clamp(4px, .75vw, 6px); font-weight: 1000; line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; }
+.map-character .bean-state-label { display: none; }
+.emote-bubble { position: absolute; z-index: 8; top: -4px; left: 50%; max-width: 135%; overflow: hidden; padding: 3px 6px; border: 2px solid var(--outline); border-radius: 10px 10px 10px 2px; background: white; color: var(--ink); font-size: clamp(7px, 1.5vw, 11px); font-weight: 1000; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; transform: translate(-50%, -100%); box-shadow: 0 2px 0 var(--outline); animation: emote-pop 2.5s ease both; pointer-events: none; }
+.party-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 14px auto 0; }
+.party-controls > .game-button { min-height: 44px; padding: 7px 12px; font-size: 13px; }
+.party-controls > .game-button span { padding: 3px 7px; border: 2px solid var(--outline); border-radius: 99px; background: white; font-size: 11px; }
+.emote-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.emote-controls button { min-height: 40px; padding: 6px 10px; border: 2px solid var(--outline); border-radius: 12px; background: #ffe0ed; font-size: 12px; font-weight: 1000; touch-action: manipulation; }
+.emote-controls button:active { transform: translateY(2px); }
+.game-button:disabled { cursor: default; }
+.page-shell { padding-top: env(safe-area-inset-top, 0px); }
+@keyframes emote-pop { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 640px) {
+  .game-screen { padding-top: 6px; }
+  .game-screen .screen-heading { margin-bottom: 10px; }
+  .game-card { margin-top: 10px; padding: 14px 10px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .game-topline { margin-bottom: 10px; }
+  .board-frame { width: 100%; min-height: 0; padding: 7px; }
+  .match-map-grid { width: 100%; max-width: 560px; gap: 2px; padding: 4px; border-radius: 13px; }
+  .map-tile { border-width: 1px; border-radius: 5px; }
+  .map-bean { width: 83%; height: 63%; border-width: 1px; }
+  .tile-beans.multiple .map-bean { width: 84%; height: 55%; }
+  .tile-player-name { font-size: clamp(5px, 2vw, 8px); }
+  .tile-jailed-label { font-size: clamp(4px, 1.4vw, 6px); }
+  .touch-controls { margin-top: 12px; }
+  .touch-controls button { width: 54px; height: 50px; touch-action: none; }
+  .party-controls { margin-top: 10px; }
+}
+@media (max-width: 390px) {
+  .topbar { height: 56px; }
+  .game-card { padding-inline: 7px; }
+  .board-frame { padding: 5px; }
+  .match-map-grid { gap: 1px; padding: 3px; }
+  .map-tile { border-radius: 3px; }
+  .score-strip { align-items: stretch; }
+  .score-strip span { padding: 5px 7px; font-size: 10px; }
+  .emote-controls button { min-height: 38px; padding-inline: 8px; font-size: 11px; }
+}
 .room-notice { margin: 0 auto; padding: 12px 18px; border: 3px solid var(--outline); border-radius: var(--radius-sm); background: var(--yellow); color: var(--ink); font-size: 15px; font-weight: 1000; line-height: 1.4; text-align: center; box-shadow: 0 5px 0 var(--outline); }
 .match-player { position: relative; }
