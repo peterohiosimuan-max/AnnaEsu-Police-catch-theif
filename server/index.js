@@ -25,6 +25,10 @@ const clientPath = path.join(__dirname, "..", "client");
 
 app.use(express.static(clientPath));
 
+app.get("/health", (_request, response) => {
+  response.status(200).type("text/plain").send("OK");
+});
+
 function makeCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code;
@@ -336,4 +340,4 @@ io.on("connection", (socket) => {
 });
 
 const port = process.env.PORT || 3000;
-httpServer.listen(port, () => console.log(`Jellybean Yard is running at http://localhost:${port}`));
+httpServer.listen(port, "0.0.0.0", () => console.log(`Jellybean Yard is running on port ${port}`));

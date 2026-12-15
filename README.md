@@ -1,2 +1,33 @@
-# AnnaEsu
+# Jellybean Yard
 
+Jellybean Yard is a browser-based multiplayer version of Police Catch Thief, a Nigerian childhood chase game. Players meet in a shared room, get assigned to Police or Thieves, and chase across a randomly selected map. Police win by catching every thief. Thieves win if at least one remains free when the two-minute round ends.
+
+## How to play
+
+1. Enter a player name and create a room. Share the room code with 1–5 other players, who can join using that code.
+2. The host starts the game and chooses a map (or Random).
+3. Move with the arrow keys or W, A, S, D. On touch screens, use the on-screen arrows.
+4. Police tag thieves by moving onto their tile. A free thief can hold at the jail for two seconds to release jailed teammates; released thieves have three seconds of protection.
+5. The round lasts two minutes. Police win if every thief is jailed; otherwise the thieves win when time runs out.
+
+## Run locally
+
+Install the dependencies and start the server:
+
+```sh
+npm install
+npm start
+```
+
+Open <http://localhost:3000> in a browser. The server uses `PORT` when provided and otherwise defaults to port 3000.
+
+## Deploy on Render
+
+1. Push this project to a GitHub or GitLab repository.
+2. In Render, choose **New → Web Service** and connect the repository.
+3. Select the **Free** instance type.
+4. Set the build command to `npm install`.
+5. Set the start command to `npm start`.
+6. Create the Web Service and wait for its deploy to finish. Open the Render URL to play.
+
+Free instances can sleep after inactivity and may take about a minute to wake up. Testers should open the game link a minute before playing so the service has time to start.

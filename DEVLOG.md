@@ -101,6 +101,14 @@ Multiplayer Police Catch Thief, a Nigerian childhood game, with a shared map, a 
 - Fix: Broadcast `hostChanged` with both host names and the new host ID, refresh lobby state, and show host/disconnect/rejoin/expiry messages in a six-second visible banner that is also a live region. Add caught players, free-thief count and elapsed time to the game-over summary.
 - Commit: `91fe805 Add timer and disconnect rules`; `6c05420 Announce host changes and round summary`
 
+## Session 12 - 15/12/2026
+- Goal: Prepare the project for free deployment on Render.
+- Prompt (short version): Configure the server for Render, add a health endpoint, document local play and deployment, and commit without changing game logic.
+- What I built: Bound the server to `0.0.0.0` using Render's `PORT` (default 3000), added `/health`, declared the Node engine range, and documented gameplay, local startup, and Render's free service setup and sleep behavior.
+- What I could NOT verify: Deployment and live multiplayer play on Render were not verified.
+- My test result: Not recorded.
+- Commit: Deployment preparation (this session)
+
 ## Problems and fixes
 
 | Problem | Cause | How it was found | Fix |
