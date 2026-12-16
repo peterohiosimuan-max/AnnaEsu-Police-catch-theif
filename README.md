@@ -30,6 +30,6 @@ Open <http://localhost:3000> in a browser. The server uses `PORT` when provided 
 3. Select the **Free** instance type.
 4. Set the build command to `npm install`.
 5. Set the start command to `npm start`.
-6. Create the Web Service and wait for its deploy to finish. Open the Render URL to play.
+6. Create the Web Service and wait for its deploy to finish. Open the live game at <https://annaesu-pct.onrender.com/>.
 
-Free instances can sleep after inactivity and may take about a minute to wake up. Testers should open the game link a minute before playing so the service has time to start.
+Free instances can sleep after inactivity and may take about a minute to wake up. Open <https://annaesu-pct.onrender.com/> about one minute before playing so the service has time to start.

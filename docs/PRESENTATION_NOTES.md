@@ -38,6 +38,7 @@
 - Clients render the shared match and their accessible controls/announcements.
 
 ## Slide 8 — Demo
+- Live game: <https://annaesu-pct.onrender.com/>. Open the link about one minute before presenting so a sleeping free instance can wake up.
 - Open three browser windows; create a room and join from the other two.
 - Start and identify roles; demonstrate movement, tagging, rescue/protection and score.
 - Demonstrate a disconnect/rejoin and host handoff; let the timer finish only if time permits.

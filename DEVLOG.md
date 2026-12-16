@@ -105,16 +105,16 @@ Multiplayer Police Catch Thief, a Nigerian childhood game, with a shared map, a 
 - Goal: Prepare the project for free deployment on Render.
 - Prompt (short version): Configure the server for Render, add a health endpoint, document local play and deployment, and commit without changing game logic.
 - What I built: Bound the server to `0.0.0.0` using Render's `PORT` (default 3000), added `/health`, declared the Node engine range, and documented gameplay, local startup, and Render's free service setup and sleep behavior.
-- What I could NOT verify: Deployment and live multiplayer play on Render were not verified.
-- My test result: Not recorded.
+- What I could NOT verify: Other deployment environments were not part of this live test.
+- My test result: AnnaEsu_PCT is deployed live on Render at https://annaesu-pct.onrender.com/. Verified across two real devices: room creation and joining, movement, tagging, jail rescue, and win conditions all worked live.
 - Commit: Deployment preparation (this session)
 
 ## Session 13 - 15/12/2026
 - Goal: Apply playtest feedback, improve mobile play and add party-game features while preserving server-authoritative match rules.
 - Prompt (short version): Improve character alignment and names, responsive mobile controls, bush stealth, emotes and sprint; document the changes and commit.
 - What I built: Limited names to 12 characters; enlarged centered tile characters with contained player names and jailed labels; expanded the mobile board and added held touch movement and short movement interpolation. Added bush hiding for distant Police, room-wide rate-limited emotes and a server-validated two-tile sprint with an eight-second cooldown.
-- What I could NOT verify: Live mobile and multiplayer play, including interaction with tagging, rescue, disconnect and host handoff, remains to be tested.
-- My test result:
+- What I could NOT verify: Interaction of the new features with disconnect/reconnect and host handoff was not included in this feature test.
+- My test result: Classmate playtest feedback and the new features were verified live. Characters are centered and enlarged inside tiles with contained 12-character player names; mobile framing and hold-to-move controls work cleanly; bush stealth conceals thieves in bushes from distant Police; quick-chat emotes display cleanly; and the eight-second cooldown sprint works properly.
 - Commit: (this session)
 
 ## Problems and fixes
