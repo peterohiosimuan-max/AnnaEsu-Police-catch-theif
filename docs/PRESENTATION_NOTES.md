@@ -47,7 +47,7 @@ wake up). Repo: AnnaEsu-Police-catch-theif on GitHub.
 | Movement | Worked | Fixed the spawn distance and added a police countdown |
 | Tagging and jail | Worked | Reason text appeared twice on the game over screen |
 | Rescue and protection | Worked | Noted labels too small |
-| Timer, disconnects | Worked | Host handoff gave no message to other players **[CHECK: say whether the fix was applied]** |
+| Timer, disconnects | Timer and rejoin worked | Host handoff worked but gave no message to other players, so I asked for a fix; I re-tested it live and it works |
 | Deployment on Render | Worked | Needed the hotspot while building with Codex |
 
 ## Slide 5 - What I researched and what the AI chose
@@ -73,7 +73,9 @@ wake up). Repo: AnnaEsu-Police-catch-theif on GitHub.
   ignore keys when an input has focus.
 - Thieves spawned too close to the police. Fix: far spawns plus a
   3-second police countdown.
-- Host handoff gave no message to other players **[CHECK: fixed or not]**.
+- When the host left, another player became host but nobody was told.
+  Found by testing with three windows. Fix: a host-change message for
+  everyone and the new host. Re-tested live: works.
 - Classmate playtest: names should be shown under the characters, long
   names must stay inside the tile, and the map was too small on mobile.
   Fixed with centered larger beans, a 12-character name limit and a better
@@ -98,7 +100,7 @@ wake up). Repo: AnnaEsu-Police-catch-theif on GitHub.
 - Screen reader announcements for key events.
 - Reduced motion respected; visible focus rings.
 - Known limits: some text contrast and the small status labels still
-  need work, and hidden thieves must not be announced to police.
+  need work.
 
 ## Slide 9 - Live demo
 - Open the link a minute early; keep `npm start` ready as a backup.
