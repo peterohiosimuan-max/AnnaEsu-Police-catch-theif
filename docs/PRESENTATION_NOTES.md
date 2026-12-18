@@ -1,51 +1,120 @@
 ﻿# Presentation Notes
 
-## Slide 1 — The idea
-- Police Catch Thief, inspired by a Nigerian childhood game.
-- Shared map, jail, risky rescue and teamwork make it a multiplayer game.
+Live game: https://annaesu-pct.onrender.com/ (open it about one minute
+before presenting: the free instance sleeps and takes about a minute to
+wake up). Repo: AnnaEsu-Police-catch-theif on GitHub.
 
-## Slide 2 — Tools and technologies
-- Codex for implementation support; Git for checkpoints and history.
-- Browser client: HTML, CSS and JavaScript.
-- Node.js server: Express serves the client; Socket.IO sends live room and match updates.
+## Slide 1 - The idea
+- Brief: a multiplayer game on a shared random map, built with AI agents.
+- First idea: a geography quiz (flags and capitals). I dropped it because
+  it barely used the shared map the brief asks for.
+- Chosen idea: Police Catch Thief, a Nigerian childhood game, with a jail.
+  Police tag thieves, thieves can rescue each other, and the server
+  decides the winner.
+- I added the rescue rules myself: stand on the jail for 2 seconds and
+  press Open, 3 seconds of protection after being freed, and police can
+  still tag a rescuer.
 
-## Slide 3 — Prompt strategy
-- Break the project into small sessions with a clear stop point.
-- Specify constraints, accessible behavior and what counts as done.
-- Report exact errors and ask for root cause before changing code.
+## Slide 2 - AI tools used
+- Claude (chat): brainstorming the game, planning the steps, writing and
+  reviewing my prompts, debugging from my screenshots and error messages.
+- Codex CLI (OpenAI): the development agent that wrote and committed the
+  code, step by step.
+- Gemini CLI: tried first as the agent, but Google rejected the login, so
+  I switched to Codex.
+- Gemini (chat): used in the final phase, after my Claude daily limit ran
+  out, for the deployment steps and the last features.
+- Git + GitHub Desktop: a checkpoint after every step, so I could roll
+  back.
 
-## Slide 4 — Key prompts
-- Plan architecture and client/server messages before coding.
-- Build the live room, randomized shared map and server-controlled movement in steps.
-- Add tagging, rescue/protection, then timer and disconnect rules.
+## Slide 3 - How I worked
+- Small steps, each with a clear stop point and a commit.
+- First prompt: plan the architecture and messages, no code yet.
+- Constraints in every prompt: server decides everything, accessible
+  behavior, "ask before installing".
+- When something broke: give the agent the exact error and ask for the
+  root cause before changing code.
+- Test after every step, in several windows and later on two real
+  devices.
 
-## Slide 5 — What I researched
-- How a server can own game state and validate player movement.
-- How Socket.IO rooms broadcast shared state.
-- Accessible keyboard/touch controls and screen-reader announcements.
-- Randomized maps, reachable spawns and path distance.
-- Hold-to-move touch controls, bush stealth, cooldown sprint and rate-limited quick chat.
+## Slide 4 - Did the first result work?
+| Step | First result | What I had to do |
+|------|--------------|------------------|
+| Step 1: lobby and moving bean | Worked | Nothing |
+| Step 2: Express + Socket.IO rooms | Lobby worked, but the map and buttons broke | Found the console error (duplicate `status` declaration), asked for root cause, agent switched to ES modules |
+| Visual redesign | Worked, much better than my first version | Noted small issues (label sizes, contrast) |
+| Maps and roles | Worked, 4 map templates | Noticed the thief spawned too close to police |
+| Movement | Worked | Fixed the spawn distance and added a police countdown |
+| Tagging and jail | Worked | Reason text appeared twice on the game over screen |
+| Rescue and protection | Worked | Noted labels too small |
+| Timer, disconnects | Worked | Host handoff gave no message to other players **[CHECK: say whether the fix was applied]** |
+| Deployment on Render | Worked | Needed the hotspot while building with Codex |
 
-## Slide 6 — Failures and fixes
-- Duplicate module declarations stopped a client script; ES modules fixed scope.
-- Movement keys blocked text input; focus checks fixed typing.
-- Police/thief spawns were too close; spawn selection now favors distant reachable tiles.
-- Codex connection timed out on the home network; a phone hotspot fixed it.
+## Slide 5 - What I researched and what the AI chose
+- The AI chose the stack (Node.js, Express, Socket.IO, plain HTML/CSS/JS).
+  I did not study these before starting.
+- Before approving the plan, I asked the agent to explain each technology
+  in two plain sentences.
+- I verified the behaviour by testing: several windows, then two real
+  devices, and watching the browser console.
+- Decisions I made myself: the game and its rules, the jail click, the
+  protection time, bush hiding at 2 tiles, the map themes, and moving
+  to a phone-friendly layout after classmates tested it.
+- Where I ended up learning something: why the server must own the game
+  state (so clients cannot cheat), and how a duplicate global variable
+  can stop a whole script.
 
-## Slide 7 — Architecture
-- Browser sends room, movement, rescue and lobby actions over Socket.IO.
-- Node server owns rooms, roles, positions, tags, rescue/protection deadlines and round result.
-- Clients render the shared match and their accessible controls/announcements.
+## Slide 6 - Failures and fixes
+- Duplicate `status` variable stopped a client script, so the map did not
+  render. Found in the browser console. Fix: ES modules.
+- Buttons had no visible active state. Fix: clear disabled, enabled,
+  hover, pressed and focus styles.
+- The movement keys blocked typing W, A, S, D in the name field. Fix:
+  ignore keys when an input has focus.
+- Thieves spawned too close to the police. Fix: far spawns plus a
+  3-second police countdown.
+- Host handoff gave no message to other players **[CHECK: fixed or not]**.
+- Classmate playtest: names should be shown under the characters, long
+  names must stay inside the tile, and the map was too small on mobile.
+  Fixed with centered larger beans, a 12-character name limit and a better
+  mobile layout.
+- Tooling: Gemini CLI login rejected (switched to Codex); Codex timed out
+  on my home network (fixed by using a phone hotspot).
 
-## Slide 8 — Demo
-- Live game: <https://annaesu-pct.onrender.com/>. Open the link about one minute before presenting so a sleeping free instance can wake up.
-- Open three browser windows; create a room and join from the other two.
-- Start and identify roles; demonstrate movement, tagging, rescue/protection and score.
-- Demonstrate a disconnect/rejoin and host handoff; let the timer finish only if time permits.
-- Show bush hiding, quick-chat emotes and the sprint cooldown during the match.
+## Slide 7 - Architecture
+- Browser: HTML, CSS and JavaScript. Sends actions only: join, start,
+  move, open jail, emote, sprint.
+- Node.js + Express: serves the client and a /health check.
+- Socket.IO: live rooms and updates.
+- The server owns everything: rooms, roles, map, positions, tags, jail,
+  rescue and protection timers, the round timer and the winner. Clients
+  only draw the result, so players cannot cheat.
+- Hosting: one free Render web service. Rooms live in memory, so they
+  disappear if the server restarts.
 
-## Slide 9 — Lessons
-- Small milestones made problems easier to locate and preserve working versions.
-- Exact errors and root-cause questions produced more focused fixes.
-- Multi-window play and accessibility need deliberate manual checks.
-- Next: live-test the new mobile controls and party features alongside the existing multiplayer rules.
+## Slide 8 - Accessibility and usability
+- Roles shown by color, shape and text label, never color alone.
+- Keyboard (arrows, WASD) and touch controls, including hold-to-move.
+- Screen reader announcements for key events.
+- Reduced motion respected; visible focus rings.
+- Known limits: some text contrast and the small status labels still
+  need work, and hidden thieves must not be announced to police.
+
+## Slide 9 - Live demo
+- Open the link a minute early; keep `npm start` ready as a backup.
+- Laptop plus phone (and a classmate if possible).
+- Create a room, join, start, show roles and the map.
+- Show movement, a tag, a rescue with protection, bush hiding, an emote
+  and the sprint cooldown.
+- Show the win screen, then Back to lobby.
+- Disconnect and rejoin, and the host leaving, if time permits.
+
+## Slide 10 - Lessons and next steps
+- Small milestones made bugs easy to find and easy to roll back.
+- Exact error messages gave better fixes than describing the symptom.
+- The agent's code often worked but had gaps it did not mention, such as
+  the spawn distance and the missing host message, so manual testing was
+  essential.
+- Real players found problems I missed (names, mobile size).
+- Next: better text contrast, smaller or clearer status labels, smoother
+  movement, more map themes and saved match results.

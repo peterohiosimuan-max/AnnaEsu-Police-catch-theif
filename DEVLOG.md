@@ -117,6 +117,11 @@ Multiplayer Police Catch Thief, a Nigerian childhood game, with a shared map, a 
 - My test result: Classmate playtest feedback and the new features were verified live. Characters are centered and enlarged inside tiles with contained 12-character player names; mobile framing and hold-to-move controls work cleanly; bush stealth conceals thieves in bushes from distant Police; quick-chat emotes display cleanly; and the eight-second cooldown sprint works properly.
 - Commit: (this session)
 
+## Session 14 - 18/12/2026
+- Goal: Run a complete live end-to-end playtest across a laptop and phone.
+- Test environment: Live Render deployment at https://annaesu-pct.onrender.com/; laptop + phone.
+- My test result: Every checklist item passed: create and join by room code; start with assigned roles and a random map; movement on both devices using keyboard and on-screen pad; wall blocking; tagging and jail; Police win; Back to lobby and a clean second round; jail rescue with 3-second protection; rescue cancellation; Thieves win on the timer; names inside tiles; bush stealth; emotes; sprint cooldown; rejoin within 20 seconds; host leaving; and an error message for a wrong room code.
+
 ## Problems and fixes
 
 | Problem | Cause | How it was found | Fix |
